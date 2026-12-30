@@ -1,0 +1,2892 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FraisePro — Gestion des Ventes & CA Séparés</title>
+  <style>
+    /* ==========================================================================
+       1. VARIABLES & RESET (100% AUTONOME, ZERO DEPENDANCE EXTERNE)
+       ========================================================================== */
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --fraise: #d6334a;
+      --fraise-dark: #b32439;
+      --fraise-soft: #fdf2f4;
+      --fraise-border: #f8c6ce;
+
+      --asperge: #2d7a46;
+      --asperge-dark: #215d34;
+      --asperge-soft: #f0f9f3;
+      --asperge-border: #b8dfc4;
+
+      --cerise: #7a1c3f;
+      --cerise-dark: #5e1430;
+      --cerise-soft: #faf1f4;
+      --cerise-border: #e6bfd0;
+
+      --autre: #4a607a;
+      --autre-dark: #37485c;
+      --autre-soft: #f2f5f8;
+      --autre-border: #c6d2de;
+
+      --wa: #16a34a;
+      --wa-dark: #15803d;
+      --amber-bg: #fef3c7;
+      --amber-border: #f59e0b;
+      --amber-text: #92400e;
+
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+      --nav-h: 68px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 16px;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+      border: none;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* ==========================================================================
+       2. HEADER & LAYOUT
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--fraise), var(--cerise));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28);
+    }
+
+    .brand-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .header-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .app-main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 12px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #tab-reglages {
+      padding-bottom: 100px;
+    }
+
+    /* ==========================================================================
+       3. NAVIGATION BASSE FIXE (4 ONGLETS)
+       ========================================================================== */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .nav-btn svg { width: 22px; height: 22px; stroke-width: 2; }
+    .nav-btn.active { color: var(--fraise); background: var(--fraise-soft); }
+
+    /* ==========================================================================
+       4. BARRE FIXE UNIQUE SAUVEGARDER (ONGLET REGLAGES)
+       ========================================================================== */
+    .settings-save-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      z-index: 55;
+      background: rgba(255, 255, 255, 0.98);
+      border-top: 1.5px solid var(--border-strong);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.1);
+      padding: 10px 14px;
+      display: none;
+    }
+    .settings-save-bar.visible { display: block; }
+
+    .settings-save-bar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dirty-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .dirty-badge.is-dirty {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border-color: var(--amber-border);
+    }
+    .dirty-badge.is-saved {
+      background: var(--asperge-soft);
+      color: var(--asperge-dark);
+      border-color: var(--asperge-border);
+    }
+
+    .btn-save-settings {
+      flex: 1;
+      min-width: 210px;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--asperge);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.96rem;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.28);
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+    .btn-save-settings:active { transform: scale(0.98); }
+    .btn-save-settings.highlight {
+      background: var(--fraise);
+      box-shadow: 0 3px 12px rgba(220, 38, 38, 0.35);
+    }
+
+    /* ==========================================================================
+       5. COMPOSANTS GENERIQUES
+       ========================================================================== */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-fraise { border-top: 4px solid var(--fraise); }
+    .card-asperge { border-top: 4px solid var(--asperge); }
+    .card-cerise { border-top: 4px solid var(--cerise); }
+    .card-autre { border-top: 4px solid var(--autre); }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .tag-fraise { background: var(--fraise-soft); color: var(--fraise); border: 1px solid var(--fraise-border); }
+    .tag-asperge { background: var(--asperge-soft); color: var(--asperge); border: 1px solid var(--asperge-border); }
+    .tag-cerise { background: var(--cerise-soft); color: var(--cerise); border: 1px solid var(--cerise-border); }
+    .tag-autre { background: var(--autre-soft); color: var(--autre-dark); border: 1px solid var(--autre-border); }
+
+    .section-subtotal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .subbar-fraise { background: var(--fraise-soft); color: var(--fraise-dark); border: 1.5px solid var(--fraise-border); }
+    .subbar-asperge { background: var(--asperge-soft); color: var(--asperge-dark); border: 1.5px solid var(--asperge-border); }
+    .subbar-cerise { background: var(--cerise-soft); color: var(--cerise-dark); border: 1.5px solid var(--cerise-border); }
+    .subbar-autre { background: var(--autre-soft); color: var(--autre-dark); border: 1.5px solid var(--autre-border); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.92rem;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-full { width: 100%; }
+    .btn-sm { min-height: 38px; padding: 6px 12px; font-size: 0.84rem; border-radius: 8px; }
+
+    .btn-primary { background: var(--fraise); color: #fff; }
+    .btn-primary:hover { background: var(--fraise-dark); }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-wa:hover { background: var(--wa-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1.5px solid var(--border-strong); }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger-soft { background: #fee2e2; color: #b91c1c; }
+
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      outline: 2px solid var(--fraise);
+      outline-offset: 1px;
+      border-color: var(--fraise);
+    }
+
+    .label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .banner {
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .banner-warn { background: var(--amber-bg); border: 1.5px solid var(--amber-border); color: var(--amber-text); }
+    .banner-info { background: #eff6ff; border: 1.5px solid #bfdbfe; color: #1e40af; }
+    .banner-error { background: #fef2f2; border: 2px solid #dc2626; color: #991b1b; }
+
+    /* ==========================================================================
+       6. CHIPS LIEUX & CARTES PRODUITS (SAISIE)
+       ========================================================================== */
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      min-height: 44px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .chip.selected {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    }
+
+    .item-card {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--fraise);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .item-card.cat-asperges { border-left-color: var(--asperge); }
+    .item-card.cat-cerises { border-left-color: var(--cerise); }
+    .item-card.cat-autre { border-left-color: var(--autre); }
+
+    .item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .item-name { font-size: 1rem; font-weight: 800; }
+    .item-subtotal {
+      font-size: 0.94rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qty-controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .qty-btn {
+      min-height: 44px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      background: #fff;
+      border: 1.5px solid var(--border-strong);
+      color: var(--text);
+    }
+    .qty-btn.minus { color: var(--fraise); border-color: var(--fraise-border); background: var(--fraise-soft); }
+
+    .item-fields {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .item-fields { grid-template-columns: 1fr 1fr; }
+      .item-fields .field-unit { grid-column: span 2; }
+    }
+    .custom-unit-input { margin-top: 6px; }
+
+    /* ==========================================================================
+       7. KPI SEPARES
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .kpi-card.fraise { background: var(--fraise-soft); border-color: var(--fraise-border); }
+    .kpi-card.asperge { background: var(--asperge-soft); border-color: var(--asperge-border); }
+    .kpi-card.cerise { background: var(--cerise-soft); border-color: var(--cerise-border); }
+    .kpi-card.autre { background: var(--autre-soft); border-color: var(--autre-border); }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+    .kpi-card.fraise .kpi-label { color: var(--fraise); }
+    .kpi-card.asperge .kpi-label { color: var(--asperge); }
+    .kpi-card.cerise .kpi-label { color: var(--cerise); }
+    .kpi-card.autre .kpi-label { color: var(--autre-dark); }
+
+    .kpi-value { font-size: 1.5rem; font-weight: 900; color: var(--text); line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+
+    /* ==========================================================================
+       8. TABLEAUX, LISTE DES VENTES & GRAPHIQUES SVG
+       ========================================================================== */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      min-width: 480px;
+      background: #fff;
+    }
+    th, td {
+      padding: 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: #f8fafc;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.subtotal-row td { background: var(--asperge-soft); font-weight: 800; color: var(--asperge-dark); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .txt-fraise { color: var(--fraise); font-weight: 800; }
+    .txt-asperge { color: var(--asperge); font-weight: 800; }
+    .txt-cerise { color: var(--cerise); font-weight: 800; }
+    .txt-autre { color: var(--autre-dark); font-weight: 800; }
+
+    .sale-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--surface);
+    }
+    .sale-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .sale-loc { font-size: 1rem; font-weight: 800; }
+    .sale-lines { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.5; }
+    .sale-ca-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .ca-pill { font-size: 0.8rem; font-weight: 800; padding: 4px 9px; border-radius: 8px; }
+    .sale-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .chart-box { width: 100%; overflow-x: auto; padding: 4px 0; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.8rem; font-weight: 700; margin-bottom: 8px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+    /* ==========================================================================
+       9. REGLAGES
+       ========================================================================== */
+    .setting-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1.2fr 0.85fr auto;
+      gap: 8px;
+      align-items: start;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      background: #f8fafc;
+    }
+    .setting-row.product-row {
+      grid-template-columns: 1.2fr 1.05fr 1.15fr 0.8fr auto;
+    }
+    @media (max-width: 680px) {
+      .setting-row, .setting-row.product-row { grid-template-columns: 1fr 1fr; }
+      .setting-row .span-2 { grid-column: span 2; }
+    }
+
+    .add-box {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #f8fafc;
+    }
+    .add-box-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .add-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 0.8fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 640px) {
+      .add-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ==========================================================================
+       10. MODALES & TOAST EN HAUT (Z-INDEX 9999)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    }
+    .modal-title { font-size: 1.12rem; font-weight: 800; margin: 0 0 8px 0; }
+    .modal-msg { font-size: 0.92rem; color: var(--text-muted); margin: 0 0 14px 0; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 10000;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty-state { text-align: center; padding: 20px 12px; color: var(--text-muted); font-size: 0.92rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- ==================== EN-TETE ==================== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3c2 1.8 4.8 2 6 4.5 1.8 3.8-1.2 12.2-6 14.5-4.8-2.3-7.8-10.7-6-14.5C7.2 5 10 4.8 12 3z" fill="rgba(255,255,255,0.18)"/>
+          <path d="M9 5c1-1.8 5-1.8 6 0"/>
+          <circle cx="10" cy="11" r="0.8" fill="currentColor"/>
+          <circle cx="14" cy="11" r="0.8" fill="currentColor"/>
+          <circle cx="12" cy="15" r="0.8" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">FraisePro</h1>
+        <p class="brand-sub">Fraises • Asperges • Cerises</p>
+      </div>
+    </div>
+    <div id="header-date-badge" class="header-badge">--/--/----</div>
+  </header>
+
+  <!-- ==================== FILET DE SECURITE ERREUR ==================== -->
+  <div id="fatal-error-box" class="app-main hidden">
+    <div class="banner banner-error">
+      <div>
+        <strong>Une erreur inattendue s'est produite.</strong>
+        <div id="fatal-error-detail" style="font-weight:400;margin-top:4px;"></div>
+      </div>
+      <button type="button" id="fatal-reset-btn" class="btn btn-danger btn-sm">Réinitialiser</button>
+    </div>
+  </div>
+
+  <!-- ==================== CONTENU PRINCIPAL ==================== -->
+  <main id="app-main" class="app-main">
+    <div id="storage-warning" class="banner banner-error hidden">
+      <span>Attention : stockage local bloqué par ce navigateur — les données seront effacées à la fermeture.</span>
+    </div>
+
+    <!-- ==================== ONGLET 1 : SAISIE RAPIDE ==================== -->
+    <section id="tab-saisie" class="tab-panel active">
+      <div id="welcome-demo-banner" class="banner banner-info hidden">
+        <span>Première utilisation ? Testez l'application avec des ventes d'exemple.</span>
+        <button type="button" id="welcome-load-demo-btn" class="btn btn-outline btn-sm">Charger des exemples</button>
+      </div>
+
+      <div id="edit-mode-banner" class="banner banner-warn hidden">
+        <span id="edit-mode-text">Modification de la vente</span>
+        <button type="button" id="cancel-edit-top-btn" class="btn btn-outline btn-sm">Annuler la modification</button>
+      </div>
+
+      <!-- Date & Point de vente -->
+      <div class="card">
+        <div class="card-title">
+          <span>Date & Point de vente</span>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <button type="button" id="btn-date-yesterday" class="btn btn-outline btn-sm">Hier</button>
+          <button type="button" id="btn-date-today" class="btn btn-outline btn-sm">Aujourd'hui</button>
+          <input type="date" id="saisie-date" class="input" style="flex:1;min-width:155px;" />
+        </div>
+        <label class="label">Point de vente</label>
+        <div id="saisie-locations-chips" class="chips-wrap"></div>
+      </div>
+
+      <!-- Fraises -->
+      <div class="card card-fraise">
+        <div class="card-title"><span class="section-tag tag-fraise">Fraises</span></div>
+        <div id="saisie-fraises-list"></div>
+        <div class="section-subtotal-bar subbar-fraise">
+          <span>CA Fraises (saisie)</span>
+          <span id="live-ca-fraises">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- Asperges (Verte + Blanche -> UN SEUL CA Asperges) -->
+      <div id="saisie-asperges-card" class="card card-asperge">
+        <div class="card-title"><span class="section-tag tag-asperge">Asperges</span></div>
+        <div id="saisie-asperges-list"></div>
+        <div class="section-subtotal-bar subbar-asperge">
+          <span>CA Asperges (saisie)</span>
+          <span id="live-ca-asperges">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- Cerises -->
+      <div id="saisie-cerises-card" class="card card-cerise">
+        <div class="card-title"><span class="section-tag tag-cerise">Cerises</span></div>
+        <div id="saisie-cerises-list"></div>
+        <div class="section-subtotal-bar subbar-cerise">
+          <span>CA Cerises (saisie)</span>
+          <span id="live-ca-cerises">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- Autres produits (uniquement si l'utilisateur en crée en famille "autre") -->
+      <div id="saisie-autre-card" class="card card-autre hidden">
+        <div class="card-title"><span class="section-tag tag-autre">Autres produits</span></div>
+        <div id="saisie-autre-list"></div>
+        <div class="section-subtotal-bar subbar-autre">
+          <span>CA Autres produits (saisie)</span>
+          <span id="live-ca-autre">0,00 €</span>
+        </div>
+      </div>
+
+      <!-- Note optionnelle -->
+      <div class="card">
+        <label class="label" for="saisie-note">Note / commentaire (optionnel)</label>
+        <input type="text" id="saisie-note" class="input" placeholder="Ex: Marché pluvieux, client régulier..." />
+      </div>
+
+      <!-- Boutons d'action -->
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" id="btn-save-sale" class="btn btn-primary btn-full">Enregistrer la vente</button>
+        <button type="button" id="btn-cancel-edit" class="btn btn-secondary btn-full hidden">Annuler la modification</button>
+        <button type="button" id="saisie-wa-shortcut" class="btn btn-wa btn-full">Bilan WhatsApp du jour</button>
+      </div>
+    </section>
+
+    <!-- ==================== ONGLET 2 : BILAN DU JOUR ==================== -->
+    <section id="tab-jour" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>Bilan du jour</span></div>
+        <div class="row" style="margin-bottom:10px;">
+          <button type="button" id="jour-prev-btn" class="btn btn-outline btn-sm" aria-label="Jour précédent">&lt;</button>
+          <button type="button" id="jour-yesterday-btn" class="btn btn-outline btn-sm">Hier</button>
+          <button type="button" id="jour-today-btn" class="btn btn-outline btn-sm">Aujourd'hui</button>
+          <button type="button" id="jour-next-btn" class="btn btn-outline btn-sm" aria-label="Jour suivant">&gt;</button>
+          <input type="date" id="jour-date" class="input" style="flex:1;min-width:140px;" />
+        </div>
+        <button type="button" id="jour-wa-btn" class="btn btn-wa btn-full">Bilan WhatsApp du jour</button>
+      </div>
+        <button type="button" id="jour-wa-btn" class="btn btn-wa btn-full">Envoyer le bilan sur WhatsApp</button>
+      </div>
+
+      <div id="jour-kpis" class="kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-title"><span>Récapitulatif par point de vente (CA séparés)</span></div>
+        <div id="jour-table-wrap" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Ventes enregistrées ce jour</span></div>
+        <div id="jour-sales-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ONGLET 3 : BILAN DE SAISON ==================== -->
+    <section id="tab-saison" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>Bilan de la saison</span></div>
+        <div class="row" style="margin-bottom:10px;">
+          <div style="flex:1;min-width:135px;">
+            <label class="label" for="saison-date-from">Du</label>
+            <input type="date" id="saison-date-from" class="input" />
+          </div>
+          <div style="flex:1;min-width:135px;">
+            <label class="label" for="saison-date-to">Au</label>
+            <input type="date" id="saison-date-to" class="input" />
+          </div>
+          <div style="flex:1.2;min-width:160px;">
+            <label class="label" for="saison-location-filter">Point de vente</label>
+            <select id="saison-location-filter" class="select"></select>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="saison-wa-btn" class="btn btn-wa" style="flex:1;min-width:190px;">Envoyer le bilan WhatsApp</button>
+          <button type="button" id="btn-export-detail-csv" class="btn btn-outline btn-sm">Exporter détail complet (CSV)</button>
+          <button type="button" id="btn-export-summary-csv" class="btn btn-outline btn-sm">Exporter bilan par lieu (CSV)</button>
+        </div>
+      </div>
+
+      <div id="saison-kpis" class="kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-title"><span>Récapitulatif par point de vente (CA séparés)</span></div>
+        <div id="saison-table-wrap" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Détail par variété de fraises</span></div>
+        <div id="saison-varieties-table-wrap" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Détail des autres produits (CA Asperges unique)</span></div>
+        <div id="saison-others-table-wrap" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>CA séparés par point de vente (€)</span></div>
+        <div id="chart-ca-location" class="chart-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Volumes de fraises par point de vente et variété</span></div>
+        <div id="chart-qty-strawberries" class="chart-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Évolution quotidienne des CA séparés (€)</span></div>
+        <div id="chart-daily-trend" class="chart-box"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ONGLET 4 : REGLAGES ==================== -->
+    <section id="tab-reglages" class="tab-panel">
+      <!-- 1. Points de vente -->
+      <div class="card">
+        <div class="card-title"><span>1. Points de vente</span></div>
+        <div id="settings-locations-list"></div>
+        <div class="row" style="margin-top:10px;">
+          <input type="text" id="new-location-input" class="input" placeholder="Nouveau lieu (ex: Biarritz)" style="flex:1;" />
+          <button type="button" id="btn-add-location" class="btn btn-outline btn-sm">+ Ajouter</button>
+        </div>
+      </div>
+
+      <!-- 2. Variétés de fraises -->
+      <div class="card card-fraise">
+        <div class="card-title"><span class="section-tag tag-fraise">2. Variétés de fraises</span></div>
+        <div id="settings-strawberries-list"></div>
+        <div class="row" style="margin-top:10px;">
+          <input type="text" id="new-strawberry-name" class="input" placeholder="Nouvelle variété (ex: Gariguette)" style="flex:1;min-width:150px;" />
+          <button type="button" id="btn-add-strawberry" class="btn btn-outline btn-sm">+ Ajouter</button>
+        </div>
+      </div>
+
+      <!-- 3. Autres produits -->
+      <div class="card card-asperge">
+        <div class="card-title"><span>3. Autres produits (Asperges, Cerises, Autre)</span></div>
+        <div id="settings-others-list"></div>
+        <div class="add-box">
+          <div class="add-box-title">+ Ajouter un produit</div>
+          <div class="add-grid">
+            <div>
+              <label class="label" for="new-product-name">Nom du produit</label>
+              <input type="text" id="new-product-name" class="input" placeholder="Ex: Confiture fraise" />
+            </div>
+            <div>
+              <label class="label" for="new-product-cat">Famille de CA</label>
+              <select id="new-product-cat" class="select">
+                <option value="asperges">Asperges</option>
+                <option value="cerises">Cerises</option>
+                <option value="fraises">Fraises</option>
+                <option value="autre">Autre</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="new-product-unit">Unité</label>
+              <select id="new-product-unit" class="select">
+                <option value="botte">botte</option>
+                <option value="barquette">barquette</option>
+                <option value="plateau">plateau</option>
+                <option value="cagette">cagette</option>
+                <option value="kg">kg</option>
+                <option value="pièce">pièce</option>
+                <option value="__other__">Autre...</option>
+              </select>
+              <input type="text" id="new-product-custom-unit" class="input custom-unit-input hidden" placeholder="Unité libre..." />
+            </div>
+            <div>
+              <label class="label" for="new-product-price">Prix (€)</label>
+              <input type="number" min="0" step="0.01" id="new-product-price" class="input" value="6" />
+            </div>
+          </div>
+          <button type="button" id="btn-add-product" class="btn btn-outline btn-sm btn-full">+ Ajouter un produit</button>
+        </div>
+      </div>
+
+      <!-- 4. WhatsApp -->
+      <div class="card">
+        <div class="card-title"><span>4. Numéro WhatsApp destinataire (optionnel)</span></div>
+        <label class="label" for="settings-wa-phone">Numéro français (06/07...) ou international (336...)</label>
+        <input type="tel" id="settings-wa-phone" class="input" placeholder="Ex: 06 12 34 56 78" />
+      </div>
+
+      <!-- 5. Sauvegarde & Sécurité -->
+      <div class="card">
+        <div class="card-title"><span>5. Sauvegarde & Sécurité</span></div>
+        <p style="font-size:0.84rem;color:var(--text-muted);margin:0 0 12px 0;">
+          Sauvegarder les réglages ne modifie pas les montants ni les unités des ventes déjà enregistrées. Pensez à exporter régulièrement une sauvegarde JSON pour protéger votre saison.
+        </p>
+        <div class="row" style="margin-bottom:8px;">
+          <button type="button" id="btn-export-json" class="btn btn-outline btn-sm" style="flex:1;min-width:190px;">Exporter sauvegarde complète (.json)</button>
+          <button type="button" id="btn-import-json" class="btn btn-outline btn-sm" style="flex:1;min-width:190px;">Restaurer une sauvegarde (.json)</button>
+          <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+        </div>
+        <div class="row">
+          <button type="button" id="btn-load-demo" class="btn btn-outline btn-sm">Charger des données d'exemple</button>
+          <button type="button" id="btn-clear-all" class="btn btn-danger-soft btn-sm">Tout réinitialiser</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== BARRE FIXE UNIQUE SAUVEGARDER (REGLAGES) ==================== -->
+  <div id="settings-save-bar" class="settings-save-bar" role="region" aria-label="Sauvegarde des paramètres">
+    <div class="settings-save-bar-inner">
+      <span id="settings-status-badge" class="dirty-badge">À jour</span>
+      <button type="button" id="btn-save-all-settings" class="btn-save-settings">Sauvegarder les modifications</button>
+    </div>
+  </div>
+
+  <!-- ==================== NAVIGATION BASSE ==================== -->
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button type="button" class="nav-btn active" data-tab="saisie">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>Saisie</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="jour">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Jour</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="saison">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Saison</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="reglages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Réglages</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODALE CONFIRMATION ==================== -->
+  <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div id="confirm-modal-card" class="modal-card">
+      <h2 id="confirm-modal-title" class="modal-title">Confirmation</h2>
+      <p id="confirm-modal-msg" class="modal-msg">Êtes-vous sûr ?</p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-modal-cancel" class="btn btn-secondary btn-sm">Annuler</button>
+        <button type="button" id="confirm-modal-ok" class="btn btn-danger btn-sm">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE WHATSAPP ==================== -->
+  <div id="wa-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="wa-modal-title">
+    <div id="wa-modal-card" class="modal-card">
+      <h2 id="wa-modal-title" class="modal-title">Bilan WhatsApp</h2>
+      <p class="modal-msg" style="margin-bottom:10px;">Vous pouvez modifier le message avant de l'envoyer :</p>
+      <textarea id="wa-textarea" class="textarea" rows="14" style="font-size:0.86rem;line-height:1.45;"></textarea>
+      <div class="modal-actions">
+        <button type="button" id="wa-close-btn" class="btn btn-secondary btn-sm">Fermer</button>
+        <button type="button" id="wa-copy-btn" class="btn btn-outline btn-sm">Copier le message</button>
+        <button type="button" id="wa-open-btn" class="btn btn-wa btn-sm">Ouvrir WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. STOCKAGE LOCAL SECURISE & DETECTION DE BLOCAGE
+         ======================================================================== */
+      const STORAGE_KEY = 'fraisepro_data';
+      const LEGACY_KEYS = { SETTINGS: 'fraisepro_v4_settings', SALES: 'fraisepro_v4_sales' };
+      const STANDARD_UNITS = ['plateau', 'barquette', 'cagette', 'botte', 'kg', 'pièce'];
+
+      const memoryStore = {};
+      let storageAvailable = true;
+
+      function testLocalStorage() {
+        try {
+          if (typeof window === 'undefined' || !window.localStorage) return false;
+          const k = '__fraisepro_test__';
+          window.localStorage.setItem(k, '1');
+          window.localStorage.removeItem(k);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      storageAvailable = testLocalStorage();
+
+      function safeGetItem(key) {
+        if (storageAvailable) {
+          try { return window.localStorage.getItem(key); } catch (e) { storageAvailable = false; }
+        }
+        return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      }
+
+      function safeSetItem(key, value) {
+        memoryStore[key] = String(value);
+        if (storageAvailable) {
+          try {
+            window.localStorage.setItem(key, String(value));
+            return true;
+          } catch (e) { storageAvailable = false; }
+        }
+        return false;
+      }
+
+      function safeRemoveItem(key) {
+        delete memoryStore[key];
+        if (storageAvailable) {
+          try { window.localStorage.removeItem(key); } catch (e) { storageAvailable = false; }
+        }
+      }
+
+      /* ========================================================================
+         2. UTILITAIRES, FORMATAGE & PLURIELS
+         ======================================================================== */
+      function toNumber(val, fallback) {
+        const n = parseFloat(String(val == null ? '' : val).replace(',', '.'));
+        return Number.isFinite(n) && n >= 0 ? n : (fallback || 0);
+      }
+
+      function formatEuro(amount) {
+        const n = Number.isFinite(amount) ? amount : 0;
+        return n.toFixed(2).replace('.', ',') + ' €';
+      }
+
+      function formatQty(q) {
+        const n = Number.isFinite(q) ? q : 0;
+        return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
+      }
+
+      function pluralizeUnit(qty, unit) {
+        const u = String(unit || 'unité').trim();
+        const lower = u.toLowerCase();
+        const isPlural = toNumber(qty, 0) > 1;
+        if (!isPlural) return u;
+        if (lower === 'kg' || lower === 'g' || lower === 'l' || lower === 'cl') return u;
+        if (lower === 'plateau') return 'plateaux';
+        if (lower === 'barquette') return 'barquettes';
+        if (lower === 'cagette') return 'cagettes';
+        if (lower === 'botte') return 'bottes';
+        if (lower === 'pièce' || lower === 'piece') return u + 's';
+        if (u.endsWith('s') || u.endsWith('x')) return u;
+        return u + 's';
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getTodayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function shiftDateISO(iso, deltaDays) {
+        const p = String(iso || getTodayISO()).split('-').map(Number);
+        const d = new Date(p[0] || 2026, (p[1] || 1) - 1, (p[2] || 1) + deltaDays);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function formatDateFR(iso) {
+        if (!iso || typeof iso !== 'string') return '--/--/----';
+        const p = iso.split('-');
+        return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+      }
+
+      function makeId(prefix) {
+        return (prefix || 'id') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function formatWhatsAppPhone(raw) {
+        let digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('00')) digits = digits.slice(2);
+        if (digits.length === 10 && digits.startsWith('0')) digits = '33' + digits.slice(1);
+        return digits;
+      }
+
+      function normalizeCategory(cat, name) {
+        const c = String(cat || '').toLowerCase().trim();
+        if (c === 'fraises' || c === 'fraise') return 'fraises';
+        if (c === 'asperges' || c === 'asperge') return 'asperges';
+        if (c === 'cerises' || c === 'cerise') return 'cerises';
+        if (c === 'autre' || c === 'autres') return 'autre';
+        const n = String(name || '').toLowerCase();
+        if (n.includes('asperge')) return 'asperges';
+        if (n.includes('cerise')) return 'cerises';
+        if (n.includes('fraise') || n === 'delly' || n === 'jolie' || n === 'manon') return 'fraises';
+        return 'autre';
+      }
+
+      function getCategoryLabel(cat) {
+        if (cat === 'fraises') return 'Fraises';
+        if (cat === 'asperges') return 'Asperges';
+        if (cat === 'cerises') return 'Cerises';
+        return 'Autre';
+      }
+
+      /* ========================================================================
+         3. VALEURS PAR DEFAUT & MIGRATION AUTOMATIQUE
+         ======================================================================== */
+      function getDefaultSettings() {
+        return {
+          locations: ['Bayonne', 'Hendaye', 'Saint-Jean-de-Luz', 'Bordeaux'],
+          strawberries: [
+            { id: 'delly', name: 'Delly', unit: 'plateau', price: 18 },
+            { id: 'jolie', name: 'Jolie', unit: 'plateau', price: 16 },
+            { id: 'manon', name: 'Manon', unit: 'plateau', price: 17 }
+          ],
+          others: [
+            { id: 'asperge_verte', name: 'Asperge verte', category: 'asperges', unit: 'botte', price: 6 },
+            { id: 'asperge_blanche', name: 'Asperge blanche', category: 'asperges', unit: 'botte', price: 7 },
+            { id: 'cerises', name: 'Cerises', category: 'cerises', unit: 'kg', price: 8 }
+          ],
+          whatsappPhone: ''
+        };
+      }
+
+      function ensureAspergesVerteBlanche(othersList) {
+        const list = Array.isArray(othersList) ? othersList.slice() : [];
+        const hasVerte = list.some(o => o.name.toLowerCase().includes('asperge') && o.name.toLowerCase().includes('verte'));
+        const hasBlanche = list.some(o => o.name.toLowerCase().includes('asperge') && o.name.toLowerCase().includes('blanche'));
+
+        if (!hasVerte) {
+          list.unshift({ id: 'asperge_verte', name: 'Asperge verte', category: 'asperges', unit: 'botte', price: 6 });
+        }
+        if (!hasBlanche) {
+          const idxVerte = list.findIndex(o => o.id === 'asperge_verte' || o.name.toLowerCase().includes('verte'));
+          const blancheObj = { id: 'asperge_blanche', name: 'Asperge blanche', category: 'asperges', unit: 'botte', price: 7 };
+          if (idxVerte >= 0) list.splice(idxVerte + 1, 0, blancheObj);
+          else list.unshift(blancheObj);
+        }
+        return list;
+      }
+
+      function sanitizeSettings(raw, applyMigrationAsperges) {
+        const def = getDefaultSettings();
+        if (!raw || typeof raw !== 'object') return def;
+
+        const rawLocs = raw.locations || raw.lieux;
+        const locations = Array.isArray(rawLocs)
+          ? rawLocs.map(l => String(l || '').trim()).filter(Boolean)
+          : [];
+
+        const rawStraw = raw.strawberries || raw.varieties || raw.varietes;
+        const strawberries = Array.isArray(rawStraw)
+          ? rawStraw.map((s, idx) => ({
+              id: String(s && s.id ? s.id : 'fraise_' + idx),
+              name: String(s && s.name ? s.name : '').trim() || ('Fraise ' + (idx + 1)),
+              unit: String(s && s.unit ? s.unit : 'plateau').trim() || 'plateau',
+              price: toNumber(s && s.price, 16)
+            })).filter(s => s.name)
+          : [];
+
+        const rawOthers = raw.others || raw.produits;
+        let others = Array.isArray(rawOthers)
+          ? rawOthers.map((o, idx) => {
+              const name = String(o && o.name ? o.name : 'Produit ' + (idx + 1)).trim();
+              const cat = normalizeCategory(o && o.category, name);
+              return {
+                id: String(o && o.id ? o.id : 'other_' + idx),
+                name,
+                category: cat,
+                unit: String(o && o.unit ? o.unit : (cat === 'cerises' ? 'barquette' : 'botte')).trim() || 'unité',
+                price: toNumber(o && o.price, cat === 'cerises' ? 8 : 6)
+              };
+            })
+          : [];
+
+        if (applyMigrationAsperges) {
+          if (!others.length) others = def.others.slice();
+          else others = ensureAspergesVerteBlanche(others);
+        }
+
+        return {
+          locations: locations.length ? locations : def.locations,
+          strawberries: strawberries.length ? strawberries : def.strawberries,
+          others: others.length ? others : def.others,
+          whatsappPhone: String(raw.whatsappPhone || '').trim()
+        };
+      }
+
+      function sanitizeSale(raw, idx) {
+        if (!raw || typeof raw !== 'object') return null;
+        const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : getTodayISO();
+        const location = String(raw.location || raw.lieu || 'Bayonne').trim() || 'Bayonne';
+        const id = String(raw.id || makeId('sale_' + idx));
+        const items = [];
+
+        if (Array.isArray(raw.items)) {
+          raw.items.forEach(it => {
+            if (!it || typeof it !== 'object') return;
+            const qty = toNumber(it.qty, 0);
+            if (qty <= 0) return;
+            let name = String(it.name || 'Produit').trim();
+            const cat = normalizeCategory(it.category, name);
+            if (cat === 'asperges' && name.toLowerCase() === 'asperges') {
+              name = 'Asperges (ancien)';
+            }
+            items.push({
+              id: String(it.id || makeId('it')),
+              name,
+              category: cat,
+              qty,
+              unit: String(it.unit || 'unité').trim() || 'unité',
+              price: toNumber(it.price, 0)
+            });
+          });
+        } else if (raw.asperges) {
+          // Migration d'un éventuel format legacy { asperges: { qty, price, unit } }
+          const a = raw.asperges;
+          const q = toNumber(typeof a === 'object' ? a.qty : a, 0);
+          if (q > 0) {
+            items.push({
+              id: 'asperges_legacy',
+              name: 'Asperges (ancien)',
+              category: 'asperges',
+              qty: q,
+              unit: (typeof a === 'object' && a.unit) ? String(a.unit) : 'botte',
+              price: (typeof a === 'object') ? toNumber(a.price, 6) : 6
+            });
+        return items.length ? { id, date, location, note: String(raw.note || '').trim(), items } : null;
+      }
+
+      /* ========================================================================
+         4. ETAT GLOBAL & PERSISTANCE UNIFIEE ("fraisepro_data")
+         ======================================================================== */
+      const state = {
+        currentTab: 'saisie',
+        settings: getDefaultSettings(),
+        sales: [],
+        editingSaleId: null,
+        saisieDate: getTodayISO(),
+        saisieLocation: 'Bayonne',
+        saisieNote: '',
+        saisieFormItems: {},
+        jourDate: getTodayISO(),
+        saisonLocationFilter: '__ALL__',
+        saisonDateFrom: '',
+        saisonDateTo: '',
+        settingsDirty: false
+      };
+
+      function persistAll() {
+        const payload = {
+          version: 5,
+          savedAt: new Date().toISOString(),
+          settings: state.settings,
+          sales: state.sales
+        };
+        safeSetItem(STORAGE_KEY, JSON.stringify(payload));
+        if (!storageAvailable) {
+          document.getElementById('storage-warning').classList.remove('hidden');
+        }
+      }
+
+      function loadAllDataWithMigration() {
+        if (!storageAvailable) {
+          document.getElementById('storage-warning').classList.remove('hidden');
+        }
+
+        // 1. Clé principale fraisepro_data
+        const mainRaw = safeGetItem(STORAGE_KEY);
+        if (mainRaw) {
+          try {
+            const parsed = JSON.parse(mainRaw);
+            if (parsed && typeof parsed === 'object') {
+              state.settings = sanitizeSettings(parsed.settings || parsed, false);
+              state.sales = Array.isArray(parsed.sales) ? parsed.sales.map((r, i) => sanitizeSale(r, i)).filter(Boolean) : [];
+              if (!state.settings.locations.includes(state.saisieLocation)) {
+                state.saisieLocation = state.settings.locations[0] || 'Bayonne';
+              }
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // 2. Scan des anciennes clés contenant "fraise" (migration automatique)
+        let migratedSettings = null;
+        let migratedSales = [];
+
+        if (storageAvailable) {
+          try {
+            const keys = [];
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k && k.toLowerCase().includes('fraise') && k !== STORAGE_KEY) keys.push(k);
+            }
+
+            keys.forEach(k => {
+              const rawStr = window.localStorage.getItem(k);
+              if (!rawStr) return;
+              try {
+                const obj = JSON.parse(rawStr);
+                if (Array.isArray(obj)) {
+                  const maybeSales = obj.map((r, idx) => sanitizeSale(r, idx)).filter(Boolean);
+                  if (maybeSales.length) migratedSales = migratedSales.concat(maybeSales);
+                } else if (obj && typeof obj === 'object') {
+                  if (obj.locations || obj.lieux || obj.strawberries || obj.varieties || obj.varietes) {
+                    migratedSettings = migratedSettings || obj;
+                  }
+                  if (obj.settings && typeof obj.settings === 'object') {
+                    migratedSettings = migratedSettings || obj.settings;
+                  }
+                  const arr = obj.sales || obj.ventes;
+                  if (Array.isArray(arr)) {
+                    const maybeSales = arr.map((r, idx) => sanitizeSale(r, idx)).filter(Boolean);
+                    if (maybeSales.length) migratedSales = migratedSales.concat(maybeSales);
+                  }
+                }
+              } catch (e) {}
+            });
+          } catch (e) {}
+        }
+
+        // Déduplication éventuelle par id
+        const seenIds = new Set();
+        const uniqueSales = [];
+        migratedSales.forEach(s => {
+          if (!seenIds.has(s.id)) { seenIds.add(s.id); uniqueSales.push(s); }
+        });
+
+        state.settings = sanitizeSettings(migratedSettings, true);
+        state.sales = uniqueSales;
+        if (!state.settings.locations.includes(state.saisieLocation)) {
+          state.saisieLocation = state.settings.locations[0] || 'Bayonne';
+        }
+        persistAll();
+      }
+
+      /* ========================================================================
+         5. CALCULS METIER (CA STRICTEMENT SEPARES, UN SEUL CA ASPERGES)
+         ======================================================================== */
+      function computeSaleBreakdown(sale) {
+        const res = {
+          fraisesCA: 0, fraisesQty: 0,
+          aspergesCA: 0, aspergesQty: 0,
+          cerisesCA: 0, cerisesQty: 0,
+          autreCA: 0, autreQty: 0
+        };
+        if (!sale || !Array.isArray(sale.items)) return res;
+        sale.items.forEach(it => {
+          const q = toNumber(it.qty, 0);
+          const sub = q * toNumber(it.price, 0);
+          if (it.category === 'fraises') { res.fraisesCA += sub; res.fraisesQty += q; }
+          else if (it.category === 'asperges') { res.aspergesCA += sub; res.aspergesQty += q; }
+          else if (it.category === 'cerises') { res.cerisesCA += sub; res.cerisesQty += q; }
+          else { res.autreCA += sub; res.autreQty += q; }
+        });
+        return res;
+      }
+
+      function aggregateSales(salesList) {
+        const totals = {
+          fraisesCA: 0, fraisesQty: 0, fraisesUnits: new Set(),
+          aspergesCA: 0, aspergesQty: 0,
+          cerisesCA: 0, cerisesQty: 0,
+          autreCA: 0, autreQty: 0,
+          byVariety: {},
+          byOtherProduct: {},
+          aspergesByType: {},
+          byLocation: {},
+          byDate: {}
+        };
+
+        salesList.forEach(sale => {
+          if (!totals.byLocation[sale.location]) {
+            totals.byLocation[sale.location] = {
+              fraisesCA: 0, fraisesQty: 0,
+              aspergesCA: 0, aspergesQty: 0,
+              cerisesCA: 0, cerisesQty: 0,
+              autreCA: 0, autreQty: 0,
+              varieties: {},
+              aspergesTypes: {}
+            };
+          }
+          if (!totals.byDate[sale.date]) {
+            totals.byDate[sale.date] = { fraisesCA: 0, aspergesCA: 0, cerisesCA: 0, autreCA: 0 };
+          }
+          const locObj = totals.byLocation[sale.location];
+          const dateObj = totals.byDate[sale.date];
+
+          sale.items.forEach(it => {
+            const q = toNumber(it.qty, 0);
+            const sub = q * toNumber(it.price, 0);
+            if (it.category === 'fraises') {
+              totals.fraisesCA += sub; totals.fraisesQty += q; totals.fraisesUnits.add(it.unit);
+              locObj.fraisesCA += sub; locObj.fraisesQty += q;
+              dateObj.fraisesCA += sub;
+              if (!totals.byVariety[it.name]) totals.byVariety[it.name] = { qty: 0, ca: 0, unit: it.unit };
+              totals.byVariety[it.name].qty += q;
+              totals.byVariety[it.name].ca += sub;
+              locObj.varieties[it.name] = (locObj.varieties[it.name] || 0) + q;
+            } else {
+              if (!totals.byOtherProduct[it.name]) {
+                totals.byOtherProduct[it.name] = { name: it.name, category: it.category, qty: 0, ca: 0, unit: it.unit };
+              }
+              totals.byOtherProduct[it.name].qty += q;
+              totals.byOtherProduct[it.name].ca += sub;
+
+              if (it.category === 'asperges') {
+                totals.aspergesCA += sub; totals.aspergesQty += q;
+                locObj.aspergesCA += sub; locObj.aspergesQty += q;
+                dateObj.aspergesCA += sub;
+                if (!totals.aspergesByType[it.name]) totals.aspergesByType[it.name] = { qty: 0, ca: 0, unit: it.unit };
+                totals.aspergesByType[it.name].qty += q;
+                totals.aspergesByType[it.name].ca += sub;
+                locObj.aspergesTypes[it.name] = (locObj.aspergesTypes[it.name] || 0) + q;
+              } else if (it.category === 'cerises') {
+                totals.cerisesCA += sub; totals.cerisesQty += q;
+                locObj.cerisesCA += sub; locObj.cerisesQty += q;
+                dateObj.cerisesCA += sub;
+              } else {
+                totals.autreCA += sub; totals.autreQty += q;
+                locObj.autreCA += sub; locObj.autreQty += q;
+                dateObj.autreCA += sub;
+              }
+            }
+          });
+        });
+
+        return totals;
+      }
+
+      function formatAspergesDetailShort(aspergesByType) {
+        const names = Object.keys(aspergesByType || {});
+        if (!names.length) return '0 botte';
+        return names.map(n => {
+          const info = aspergesByType[n];
+          const shortName = n.replace(/^Asperge\s+/i, '');
+          return `${shortName.charAt(0).toUpperCase() + shortName.slice(1)}: ${formatQty(info.qty)} ${pluralizeUnit(info.qty, info.unit)}`;
+        }).join(' / ');
+      }
+
+      /* ========================================================================
+         6. TOAST & MODALE CONFIRMATION TACTILE FIABLE
+         ======================================================================== */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      let confirmCallback = null;
+      function openConfirmModal(title, message, okLabel, onConfirm, isDanger) {
+        document.getElementById('confirm-modal-title').textContent = title;
+        document.getElementById('confirm-modal-msg').textContent = message;
+        const okBtn = document.getElementById('confirm-modal-ok');
+        okBtn.textContent = okLabel || 'Confirmer';
+        okBtn.className = 'btn btn-sm ' + (isDanger ? 'btn-danger' : 'btn-primary');
+        confirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+        document.getElementById('confirm-modal').classList.add('open');
+      }
+
+      function closeConfirmModal() {
+        document.getElementById('confirm-modal').classList.remove('open');
+        confirmCallback = null;
+      }
+
+      /* ========================================================================
+         7. NAVIGATION
+         ======================================================================== */
+      function switchTab(tabName) {
+        state.currentTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        const panel = document.getElementById('tab-' + tabName);
+        if (panel) panel.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+
+        document.getElementById('settings-save-bar').classList.toggle('visible', tabName === 'reglages');
+
+        if (tabName === 'saisie') renderSaisie();
+        if (tabName === 'jour') renderJour();
+        if (tabName === 'saison') renderSaison();
+        if (tabName === 'reglages') renderSettings();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      /* ========================================================================
+         8. HELPER SELECTEUR UNITE
+         ======================================================================== */
+      function buildUnitSelectHtml(currentUnit, selectAttr, customAttr) {
+        const u = String(currentUnit || 'plateau').trim();
+        const isStd = STANDARD_UNITS.includes(u);
+        const selVal = isStd ? u : '__other__';
+        const customVal = isStd ? '' : u;
+        const opts = STANDARD_UNITS.map(opt =>
+          `<option value="${escapeHtml(opt)}" ${selVal === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
+        ).join('') + `<option value="__other__" ${selVal === '__other__' ? 'selected' : ''}>Autre...</option>`;
+
+        return `
+          <select class="select" ${selectAttr}>${opts}</select>
+          <input type="text" class="input custom-unit-input ${selVal === '__other__' ? '' : 'hidden'}" ${customAttr} placeholder="Préciser l'unité..." value="${escapeHtml(customVal)}" />
+        `;
+      }
+
+      /* ========================================================================
+         9. ONGLET 1 : SAISIE RAPIDE
+         ======================================================================== */
+      function resetSaisieForm(keepDateAndLoc) {
+        state.editingSaleId = null;
+        state.saisieNote = '';
+        const noteEl = document.getElementById('saisie-note');
+        if (noteEl) noteEl.value = '';
+        if (!keepDateAndLoc) {
+          state.saisieDate = getTodayISO();
+          state.saisieLocation = state.settings.locations[0] || 'Bayonne';
+        } else if (!state.settings.locations.includes(state.saisieLocation)) {
+          state.saisieLocation = state.settings.locations[0] || 'Bayonne';
+        }
+        state.saisieFormItems = {};
+        state.settings.strawberries.forEach(s => {
+          const isStd = STANDARD_UNITS.includes(s.unit);
+          state.saisieFormItems[s.id] = {
+            id: s.id, name: s.name, category: 'fraises',
+            qty: 0, unit: isStd ? s.unit : '__other__', customUnit: isStd ? '' : s.unit, price: s.price
+          };
+        });
+        state.settings.others.forEach(o => {
+          const isStd = STANDARD_UNITS.includes(o.unit);
+          state.saisieFormItems[o.id] = {
+            id: o.id, name: o.name, category: o.category,
+            qty: 0, unit: isStd ? o.unit : '__other__', customUnit: isStd ? '' : o.unit, price: o.price
+          };
+        });
+      }
+
+      function loadSaleIntoSaisie(sale) {
+        resetSaisieForm(false);
+        state.editingSaleId = String(sale.id);
+        state.saisieDate = sale.date;
+        state.saisieLocation = sale.location;
+        state.saisieNote = sale.note || '';
+        const noteEl = document.getElementById('saisie-note');
+        if (noteEl) noteEl.value = state.saisieNote;
+
+        sale.items.forEach(it => {
+          const isStd = STANDARD_UNITS.includes(it.unit);
+          let key = it.id;
+          if (!state.saisieFormItems[key]) {
+            const match = Object.keys(state.saisieFormItems).find(
+              k => state.saisieFormItems[k].name.toLowerCase() === it.name.toLowerCase() && state.saisieFormItems[k].category === it.category
+            );
+            if (match) key = match;
+          }
+          state.saisieFormItems[key] = {
+            id: key, name: it.name, category: it.category,
+            qty: toNumber(it.qty, 0),
+            unit: isStd ? it.unit : '__other__',
+            customUnit: isStd ? '' : it.unit,
+            price: toNumber(it.price, 0)
+          };
+        });
+        switchTab('saisie');
+      }
+
+      function renderItemCardHtml(item) {
+        const sub = toNumber(item.qty, 0) * toNumber(item.price, 0);
+        const catClass = item.category === 'asperges' ? 'cat-asperges'
+          : (item.category === 'cerises' ? 'cat-cerises'
+            : (item.category === 'autre' ? 'cat-autre' : 'cat-fraises'));
+        const isStd = item.unit !== '__other__' && STANDARD_UNITS.includes(item.unit);
+
+        return `
+          <div class="item-card ${catClass}" data-item-id="${escapeHtml(item.id)}">
+            <div class="item-header">
+              <span class="item-name">${escapeHtml(item.name)}</span>
+              <span class="item-subtotal" data-role="subtotal">${formatEuro(sub)}</span>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn minus" data-qty-delta="-1">-1</button>
+              <button type="button" class="qty-btn" data-qty-delta="1">+1</button>
+              <button type="button" class="qty-btn" data-qty-delta="5">+5</button>
+              <button type="button" class="qty-btn" data-qty-delta="10">+10</button>
+            </div>
+            <div class="item-fields">
+              <div>
+                <label class="label">Quantité</label>
+                <input type="number" min="0" step="any" class="input" data-field="qty" value="${item.qty}" />
+              </div>
+              <div class="field-unit">
+                <label class="label">Unité</label>
+                <select class="select" data-field="unit">
+                  ${STANDARD_UNITS.map(u => `<option value="${escapeHtml(u)}" ${item.unit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('')}
+                  <option value="__other__" ${!isStd ? 'selected' : ''}>Autre...</option>
+                </select>
+                <input type="text" class="input custom-unit-input ${!isStd ? '' : 'hidden'}" data-field="customUnit" placeholder="Préciser l'unité..." value="${escapeHtml(item.customUnit || '')}" />
+              </div>
+              <div>
+                <label class="label">Prix (€)</label>
+                <input type="number" min="0" step="0.01" class="input" data-field="price" value="${item.price}" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSaisie() {
+        document.getElementById('welcome-demo-banner').classList.toggle('hidden', state.sales.length > 0);
+        document.getElementById('saisie-date').value = state.saisieDate;
+        document.getElementById('header-date-badge').textContent = formatDateFR(state.saisieDate);
+
+        const isEdit = Boolean(state.editingSaleId);
+        document.getElementById('edit-mode-banner').classList.toggle('hidden', !isEdit);
+        if (isEdit) {
+          document.getElementById('edit-mode-text').textContent =
+            `Modification de la vente du ${formatDateFR(state.saisieDate)} — ${state.saisieLocation}`;
+        }
+        document.getElementById('btn-cancel-edit').classList.toggle('hidden', !isEdit);
+        document.getElementById('btn-save-sale').textContent = isEdit ? 'Sauvegarder les modifications' : 'Enregistrer la vente';
+
+        const locs = state.settings.locations.slice();
+        if (state.saisieLocation && !locs.includes(state.saisieLocation)) locs.push(state.saisieLocation);
+        document.getElementById('saisie-locations-chips').innerHTML = locs.map(loc =>
+          `<button type="button" class="chip ${loc === state.saisieLocation ? 'selected' : ''}" data-loc="${escapeHtml(loc)}">${escapeHtml(loc)}</button>`
+        ).join('');
+
+        if (!Object.keys(state.saisieFormItems).length) resetSaisieForm(true);
+
+        const all = Object.values(state.saisieFormItems);
+        const fraises = all.filter(i => i.category === 'fraises');
+        const asperges = all.filter(i => i.category === 'asperges');
+        const cerises = all.filter(i => i.category === 'cerises');
+        const autres = all.filter(i => i.category === 'autre');
+
+        document.getElementById('saisie-fraises-list').innerHTML = fraises.map(renderItemCardHtml).join('');
+        document.getElementById('saisie-asperges-card').classList.toggle('hidden', asperges.length === 0);
+        document.getElementById('saisie-asperges-list').innerHTML = asperges.map(renderItemCardHtml).join('');
+        document.getElementById('saisie-cerises-card').classList.toggle('hidden', cerises.length === 0);
+        document.getElementById('saisie-cerises-list').innerHTML = cerises.map(renderItemCardHtml).join('');
+        document.getElementById('saisie-autre-card').classList.toggle('hidden', autres.length === 0);
+        document.getElementById('saisie-autre-list').innerHTML = autres.map(renderItemCardHtml).join('');
+        document.getElementById('saisie-note').value = state.saisieNote || '';
+
+        updateSaisieLiveTotals();
+      }
+
+      function updateSaisieLiveTotals() {
+        let fCA = 0, aCA = 0, cCA = 0, oCA = 0;
+        Object.values(state.saisieFormItems).forEach(it => {
+          const sub = toNumber(it.qty, 0) * toNumber(it.price, 0);
+          if (it.category === 'fraises') fCA += sub;
+          else if (it.category === 'asperges') aCA += sub;
+          else if (it.category === 'cerises') cCA += sub;
+          else oCA += sub;
+        });
+        document.getElementById('live-ca-fraises').textContent = formatEuro(fCA);
+        document.getElementById('live-ca-asperges').textContent = formatEuro(aCA);
+        document.getElementById('live-ca-cerises').textContent = formatEuro(cCA);
+        document.getElementById('live-ca-autre').textContent = formatEuro(oCA);
+      }
+
+      function saveCurrentSale() {
+        const items = [];
+        Object.values(state.saisieFormItems).forEach(it => {
+          const q = toNumber(it.qty, 0);
+          if (q > 0) {
+            const finalUnit = it.unit === '__other__' ? (String(it.customUnit || '').trim() || 'unité') : it.unit;
+            items.push({ id: it.id, name: it.name, category: it.category, qty: q, unit: finalUnit, price: toNumber(it.price, 0) });
+          }
+        });
+        if (!items.length) {
+          showToast('Ajoutez au moins une quantité avant d\'enregistrer.');
+          return;
+        }
+        const saleObj = {
+          id: state.editingSaleId || makeId('sale'),
+          date: state.saisieDate || getTodayISO(),
+          location: state.saisieLocation || state.settings.locations[0] || 'Bayonne',
+          note: String(state.saisieNote || '').trim(),
+          items
+        };
+        if (state.editingSaleId) {
+          const idx = state.sales.findIndex(s => String(s.id) === String(state.editingSaleId));
+          if (idx >= 0) state.sales[idx] = saleObj;
+          else state.sales.push(saleObj);
+          showToast('Modifications sauvegardées !');
+        } else {
+          state.sales.push(saleObj);
+          showToast('Vente enregistrée !');
+        }
+        persistAll();
+        state.jourDate = saleObj.date;
+        resetSaisieForm(true);
+        renderSaisie();
+      }
+
+      /* ========================================================================
+         10. ONGLET 2 : BILAN DU JOUR
+         ======================================================================== */
+      function renderJour() {
+        document.getElementById('jour-date').value = state.jourDate;
+        const daySales = state.sales.filter(s => s.date === state.jourDate);
+        const agg = aggregateSales(daySales);
+        const fraiseAvg = (agg.fraisesUnits.size === 1 && agg.fraisesQty > 0)
+          ? ` • Moy. ${formatEuro(agg.fraisesCA / agg.fraisesQty)}/${Array.from(agg.fraisesUnits)[0]}`
+          : '';
+
+        let kpisHtml = `
+          <div class="kpi-card fraise">
+            <div class="kpi-label">CA Fraises — ${formatDateFR(state.jourDate)}</div>
+            <div class="kpi-value">${formatEuro(agg.fraisesCA)}</div>
+            <div class="kpi-sub">${formatQty(agg.fraisesQty)} unité(s)${fraiseAvg}</div>
+          </div>
+          <div class="kpi-card asperge">
+            <div class="kpi-label">CA Asperges (unique)</div>
+            <div class="kpi-value">${formatEuro(agg.aspergesCA)}</div>
+            <div class="kpi-sub">${escapeHtml(formatAspergesDetailShort(agg.aspergesByType))}</div>
+          </div>
+          <div class="kpi-card cerise">
+            <div class="kpi-label">CA Cerises — ${formatDateFR(state.jourDate)}</div>
+            <div class="kpi-value">${formatEuro(agg.cerisesCA)}</div>
+            <div class="kpi-sub">${formatQty(agg.cerisesQty)} unité(s) vendue(s)</div>
+          </div>
+        `;
+        if (agg.autreCA > 0) {
+          kpisHtml += `
+            <div class="kpi-card autre">
+              <div class="kpi-label">CA Autres produits</div>
+              <div class="kpi-value">${formatEuro(agg.autreCA)}</div>
+              <div class="kpi-sub">${formatQty(agg.autreQty)} unité(s) vendue(s)</div>
+            </div>
+          `;
+        }
+        document.getElementById('jour-kpis').innerHTML = kpisHtml;
+
+        const locs = Object.keys(agg.byLocation);
+        const varietyNames = Object.keys(agg.byVariety);
+        const aspergeNames = Object.keys(agg.aspergesByType);
+
+        if (!locs.length) {
+          document.getElementById('jour-table-wrap').innerHTML = `<div class="empty-state">Aucune vente enregistrée le ${formatDateFR(state.jourDate)}.</div>`;
+        } else {
+          const headVars = varietyNames.map(v => `<th class="num">${escapeHtml(v)}</th>`).join('');
+          const headAsp = aspergeNames.map(a => `<th class="num">${escapeHtml(a)}</th>`).join('');
+          const rows = locs.map(loc => {
+            const d = agg.byLocation[loc];
+            const varCells = varietyNames.map(v => `<td class="num">${formatQty(d.varieties[v] || 0)}</td>`).join('');
+            const aspCells = aspergeNames.map(a => `<td class="num">${formatQty(d.aspergesTypes[a] || 0)}</td>`).join('');
+            return `
+              <tr>
+                <td><strong>${escapeHtml(loc)}</strong></td>
+                ${varCells}
+                <td class="num txt-fraise">${formatEuro(d.fraisesCA)}</td>
+                ${aspCells}
+                <td class="num txt-asperge">${formatEuro(d.aspergesCA)}</td>
+                <td class="num">${formatQty(d.cerisesQty)}</td>
+                <td class="num txt-cerise">${formatEuro(d.cerisesCA)}</td>
+                ${agg.autreCA > 0 ? `<td class="num txt-autre">${formatEuro(d.autreCA)}</td>` : ''}
+              </tr>
+            `;
+          }).join('');
+          document.getElementById('jour-table-wrap').innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>Point de vente</th>${headVars}
+                  <th class="num">CA Fraises</th>
+                  ${headAsp}
+                  <th class="num">CA Asperges</th>
+                  <th class="num">Qté Cerises</th><th class="num">CA Cerises</th>
+                  ${agg.autreCA > 0 ? '<th class="num">CA Autres</th>' : ''}
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          `;
+        }
+
+        if (!daySales.length) {
+          document.getElementById('jour-sales-list').innerHTML = `<div class="empty-state">Utilisez l'onglet « Saisie » pour enregistrer vos ventes du jour.</div>`;
+        } else {
+          document.getElementById('jour-sales-list').innerHTML = daySales.map(sale => {
+            const b = computeSaleBreakdown(sale);
+            const lines = sale.items.map(it =>
+              `${escapeHtml(it.name)} : <strong>${formatQty(it.qty)} ${escapeHtml(pluralizeUnit(it.qty, it.unit))}</strong> × ${formatEuro(it.price)}`
+            ).join(' • ');
+            return `
+              <div class="sale-card">
+                <div class="sale-top">
+                  <span class="sale-loc">${escapeHtml(sale.location)}</span>
+                  <span style="font-size:0.8rem;color:var(--text-muted);font-weight:700;">${formatDateFR(sale.date)}</span>
+                </div>
+                <div class="sale-lines">${lines}</div>
+                ${sale.note ? `<div style="font-size:0.82rem;color:var(--text-muted);font-style:italic;margin-bottom:8px;">Note : ${escapeHtml(sale.note)}</div>` : ''}
+                <div class="sale-ca-pills">
+                  ${b.fraisesCA > 0 ? `<span class="ca-pill tag-fraise">Fraises : ${formatEuro(b.fraisesCA)}</span>` : ''}
+                  ${b.aspergesCA > 0 ? `<span class="ca-pill tag-asperge">Asperges : ${formatEuro(b.aspergesCA)}</span>` : ''}
+                  ${b.cerisesCA > 0 ? `<span class="ca-pill tag-cerise">Cerises : ${formatEuro(b.cerisesCA)}</span>` : ''}
+                  ${b.autreCA > 0 ? `<span class="ca-pill tag-autre">Autres : ${formatEuro(b.autreCA)}</span>` : ''}
+                </div>
+                <div class="sale-actions">
+                  <button type="button" class="btn btn-outline btn-sm" data-action="edit" data-id="${escapeHtml(String(sale.id))}">Modifier</button>
+                  <button type="button" class="btn btn-danger-soft btn-sm" data-action="delete" data-id="${escapeHtml(String(sale.id))}">Supprimer</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      /* ========================================================================
+         11. ONGLET 3 : BILAN DE SAISON
+         ======================================================================== */
+      function getFilteredSeasonSales() {
+        return state.sales.filter(s => {
+          if (state.saisonLocationFilter !== '__ALL__' && s.location !== state.saisonLocationFilter) return false;
+          if (state.saisonDateFrom && s.date < state.saisonDateFrom) return false;
+          if (state.saisonDateTo && s.date > state.saisonDateTo) return false;
+          return true;
+        });
+      }
+
+      function renderSaison() {
+        const allLocsSet = new Set(state.settings.locations);
+        state.sales.forEach(s => allLocsSet.add(s.location));
+
+        const allLocs = Array.from(allLocsSet);
+        if (state.saisonLocationFilter !== '__ALL__' && !allLocs.includes(state.saisonLocationFilter)) {
+          state.saisonLocationFilter = '__ALL__';
+        }
+        document.getElementById('saison-location-filter').innerHTML =
+          `<option value="__ALL__" ${state.saisonLocationFilter === '__ALL__' ? 'selected' : ''}>Tous les lieux</option>` +
+          allLocs.map(l => `<option value="${escapeHtml(l)}" ${state.saisonLocationFilter === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
+
+        document.getElementById('saison-date-from').value = state.saisonDateFrom || '';
+        document.getElementById('saison-date-to').value = state.saisonDateTo || '';
+
+        const filteredSales = getFilteredSeasonSales();
+        const agg = aggregateSales(filteredSales);
+        const fraiseAvg = (agg.fraisesUnits.size === 1 && agg.fraisesQty > 0)
+          ? ` • Moy. ${formatEuro(agg.fraisesCA / agg.fraisesQty)}/${Array.from(agg.fraisesUnits)[0]}`
+          : '';
+
+        let kpisHtml = `
+          <div class="kpi-card fraise">
+            <div class="kpi-label">CA Fraises (saison)</div>
+            <div class="kpi-value">${formatEuro(agg.fraisesCA)}</div>
+            <div class="kpi-sub">${formatQty(agg.fraisesQty)} unité(s)${fraiseAvg}</div>
+          </div>
+          <div class="kpi-card asperge">
+            <div class="kpi-label">CA Asperges (unique)</div>
+            <div class="kpi-value">${formatEuro(agg.aspergesCA)}</div>
+            <div class="kpi-sub">${escapeHtml(formatAspergesDetailShort(agg.aspergesByType))}</div>
+          </div>
+          <div class="kpi-card cerise">
+            <div class="kpi-label">CA Cerises (saison)</div>
+            <div class="kpi-value">${formatEuro(agg.cerisesCA)}</div>
+            <div class="kpi-sub">${formatQty(agg.cerisesQty)} unité(s) vendue(s)</div>
+          </div>
+        `;
+        if (agg.autreCA > 0) {
+          kpisHtml += `
+            <div class="kpi-card autre">
+              <div class="kpi-label">CA Autres produits</div>
+              <div class="kpi-value">${formatEuro(agg.autreCA)}</div>
+              <div class="kpi-sub">${formatQty(agg.autreQty)} unité(s) vendue(s)</div>
+            </div>
+          `;
+        }
+        document.getElementById('saison-kpis').innerHTML = kpisHtml;
+
+        const locs = Object.keys(agg.byLocation);
+        const varietyNames = Object.keys(agg.byVariety);
+
+        if (!locs.length) {
+          document.getElementById('saison-table-wrap').innerHTML = `<div class="empty-state">Aucune donnée pour cette sélection.</div>`;
+          document.getElementById('saison-varieties-table-wrap').innerHTML = `<div class="empty-state">Aucune fraise vendue.</div>`;
+          document.getElementById('saison-others-table-wrap').innerHTML = `<div class="empty-state">Aucun autre produit vendu.</div>`;
+          document.getElementById('chart-ca-location').innerHTML = `<div class="empty-state">Enregistrez des ventes pour afficher le graphique.</div>`;
+          document.getElementById('chart-qty-strawberries').innerHTML = `<div class="empty-state">Enregistrez des ventes pour afficher le graphique.</div>`;
+          document.getElementById('chart-daily-trend').innerHTML = `<div class="empty-state">Enregistrez des ventes pour afficher le graphique.</div>`;
+          return;
+        }
+
+        // Tableau 1 : par point de vente
+        const headVars = varietyNames.map(v => `<th class="num">${escapeHtml(v)}</th>`).join('');
+        const locRows = locs.map(loc => {
+          const d = agg.byLocation[loc];
+          const varCells = varietyNames.map(v => `<td class="num">${formatQty(d.varieties[v] || 0)}</td>`).join('');
+          return `
+            <tr>
+              <td><strong>${escapeHtml(loc)}</strong></td>
+              ${varCells}
+              <td class="num txt-fraise">${formatEuro(d.fraisesCA)}</td>
+              <td class="num txt-asperge">${formatEuro(d.aspergesCA)}</td>
+              <td class="num txt-cerise">${formatEuro(d.cerisesCA)}</td>
+              ${agg.autreCA > 0 ? `<td class="num txt-autre">${formatEuro(d.autreCA)}</td>` : ''}
+            </tr>
+          `;
+        }).join('');
+        document.getElementById('saison-table-wrap').innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Point de vente</th>${headVars}
+                <th class="num">CA Fraises</th>
+                <th class="num">CA Asperges</th>
+                <th class="num">CA Cerises</th>
+                ${agg.autreCA > 0 ? '<th class="num">CA Autres</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>${locRows}</tbody>
+          </table>
+        `;
+
+        // Tableau 2 : détail par variété de fraises
+        if (!varietyNames.length) {
+          document.getElementById('saison-varieties-table-wrap').innerHTML = `<div class="empty-state">Aucune fraise vendue.</div>`;
+        } else {
+          const vRows = varietyNames.map(v => {
+            const info = agg.byVariety[v];
+            const moy = info.qty > 0 ? info.ca / info.qty : 0;
+            return `
+              <tr>
+                <td><strong>${escapeHtml(v)}</strong></td>
+                <td class="num">${formatQty(info.qty)} ${escapeHtml(pluralizeUnit(info.qty, info.unit))}</td>
+                <td class="num">${formatEuro(moy)}</td>
+                <td class="num txt-fraise">${formatEuro(info.ca)}</td>
+              </tr>
+            `;
+          }).join('');
+          document.getElementById('saison-varieties-table-wrap').innerHTML = `
+            <table style="min-width:340px;">
+              <thead>
+                <tr><th>Variété</th><th class="num">Quantité</th><th class="num">Prix moy.</th><th class="num">CA</th></tr>
+              </thead>
+              <tbody>${vRows}</tbody>
+            </table>
+          `;
+        }
+
+        // Tableau 3 : détail des autres produits + sous-total UNIQUE Asperges
+        const otherProducts = Object.values(agg.byOtherProduct);
+        if (!otherProducts.length) {
+          document.getElementById('saison-others-table-wrap').innerHTML = `<div class="empty-state">Aucun autre produit vendu.</div>`;
+        } else {
+          const aspItems = otherProducts.filter(p => p.category === 'asperges');
+          const cerItems = otherProducts.filter(p => p.category === 'cerises');
+          const autItems = otherProducts.filter(p => p.category === 'autre');
+          let oRows = '';
+
+          aspItems.forEach(p => {
+            oRows += `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>Asperges</td><td class="num">${formatQty(p.qty)} ${escapeHtml(pluralizeUnit(p.qty, p.unit))}</td><td class="num txt-asperge">${formatEuro(p.ca)}</td></tr>`;
+          });
+          if (aspItems.length) {
+            oRows += `<tr class="subtotal-row"><td colspan="2">Total CA Asperges (unique)</td><td class="num">${formatQty(agg.aspergesQty)} unité(s)</td><td class="num">${formatEuro(agg.aspergesCA)}</td></tr>`;
+          }
+          cerItems.forEach(p => {
+            oRows += `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>Cerises</td><td class="num">${formatQty(p.qty)} ${escapeHtml(pluralizeUnit(p.qty, p.unit))}</td><td class="num txt-cerise">${formatEuro(p.ca)}</td></tr>`;
+          });
+          autItems.forEach(p => {
+            oRows += `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>Autre</td><td class="num">${formatQty(p.qty)} ${escapeHtml(pluralizeUnit(p.qty, p.unit))}</td><td class="num txt-autre">${formatEuro(p.ca)}</td></tr>`;
+          });
+
+          document.getElementById('saison-others-table-wrap').innerHTML = `
+            <table style="min-width:360px;">
+              <thead>
+                <tr><th>Produit</th><th>Famille CA</th><th class="num">Quantité</th><th class="num">Chiffre d'affaires</th></tr>
+              </thead>
+              <tbody>${oRows}</tbody>
+            </table>
+          `;
+        }
+
+        renderChartCAByLocation(agg, locs);
+        renderChartStrawberriesByLocation(agg, locs, varietyNames);
+        renderChartDailyTrend(agg);
+      }
+
+      function renderChartCAByLocation(agg, locs) {
+        const maxVal = Math.max(10, ...locs.flatMap(l => [
+          agg.byLocation[l].fraisesCA, agg.byLocation[l].aspergesCA, agg.byLocation[l].cerisesCA
+        ]));
+        const w = Math.max(440, locs.length * 115 + 60), h = 230;
+        const padL = 52, padB = 42, padT = 16, padR = 16;
+        const plotH = h - padT - padB;
+        const groupW = (w - padL - padR) / locs.length;
+        const barW = Math.min(22, (groupW - 20) / 3);
+
+        let bars = '', grid = '';
+        for (let k = 0; k <= 4; k++) {
+          const y = padT + (plotH * k) / 4;
+          grid += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+          grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(maxVal * (1 - k / 4))}€</text>`;
+        }
+        locs.forEach((loc, i) => {
+          const d = agg.byLocation[loc];
+          const gx = padL + i * groupW + (groupW - barW * 3 - 8) / 2;
+          [{ v: d.fraisesCA, c: '#dc2626' }, { v: d.aspergesCA, c: '#16a34a' }, { v: d.cerisesCA, c: '#9f1239' }].forEach((item, j) => {
+            const bh = (item.v / maxVal) * plotH;
+            bars += `<rect x="${(gx + j * (barW + 4)).toFixed(1)}" y="${(padT + plotH - bh).toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${item.c}"><title>${escapeHtml(loc)} : ${formatEuro(item.v)}</title></rect>`;
+          });
+          const shortLoc = loc.length > 13 ? loc.slice(0, 12) + '…' : loc;
+          bars += `<text x="${(padL + i * groupW + groupW / 2).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${escapeHtml(shortLoc)}</text>`;
+        });
+
+        document.getElementById('chart-ca-location').innerHTML = `
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#dc2626"></span>CA Fraises</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>CA Asperges</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#9f1239"></span>CA Cerises</span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:${Math.min(w, 400)}px;height:auto;display:block;">${grid}${bars}</svg>
+        `;
+      }
+
+      function renderChartStrawberriesByLocation(agg, locs, varietyNames) {
+        if (!varietyNames.length) {
+          document.getElementById('chart-qty-strawberries').innerHTML = `<div class="empty-state">Aucune fraise vendue.</div>`;
+          return;
+        }
+        const palette = ['#dc2626', '#f97316', '#e11d48', '#fb7185', '#991b1b', '#f59e0b'];
+        const maxVal = Math.max(5, ...locs.map(l => agg.byLocation[l].fraisesQty));
+        const w = Math.max(440, locs.length * 105 + 60), h = 230;
+        const padL = 44, padB = 42, padT = 16, padR = 16;
+        const plotH = h - padT - padB;
+        const groupW = (w - padL - padR) / locs.length;
+        const barW = Math.min(44, groupW * 0.55);
+
+        let bars = '', grid = '';
+        for (let k = 0; k <= 4; k++) {
+          const y = padT + (plotH * k) / 4;
+          grid += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+          grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(maxVal * (1 - k / 4))}</text>`;
+        }
+        locs.forEach((loc, i) => {
+          const d = agg.byLocation[loc];
+          const bx = padL + i * groupW + (groupW - barW) / 2;
+          let yCur = padT + plotH;
+          varietyNames.forEach((vName, vIdx) => {
+            const q = d.varieties[vName] || 0;
+            if (q <= 0) return;
+            const bh = (q / maxVal) * plotH;
+            yCur -= bh;
+            bars += `<rect x="${bx.toFixed(1)}" y="${yCur.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${palette[vIdx % palette.length]}"><title>${escapeHtml(loc)} - ${escapeHtml(vName)} : ${formatQty(q)}</title></rect>`;
+          });
+          const shortLoc = loc.length > 13 ? loc.slice(0, 12) + '…' : loc;
+          bars += `<text x="${(padL + i * groupW + groupW / 2).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${escapeHtml(shortLoc)}</text>`;
+        });
+
+        const legend = varietyNames.map((v, i) =>
+          `<span class="legend-item"><span class="legend-dot" style="background:${palette[i % palette.length]}"></span>${escapeHtml(v)}</span>`
+        ).join('');
+        document.getElementById('chart-qty-strawberries').innerHTML = `
+          <div class="chart-legend">${legend}</div>
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:${Math.min(w, 400)}px;height:auto;display:block;">${grid}${bars}</svg>
+        `;
+      }
+
+      function renderChartDailyTrend(agg) {
+        const dates = Object.keys(agg.byDate).sort();
+        if (!dates.length) {
+          document.getElementById('chart-daily-trend').innerHTML = `<div class="empty-state">Aucune donnée quotidienne.</div>`;
+          return;
+        }
+        const maxVal = Math.max(10, ...dates.flatMap(dt => [
+          agg.byDate[dt].fraisesCA, agg.byDate[dt].aspergesCA, agg.byDate[dt].cerisesCA
+        ]));
+        const w = Math.max(460, dates.length * 64 + 60), h = 230;
+        const padL = 52, padB = 42, padT = 16, padR = 20;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const getX = i => dates.length === 1 ? padL + plotW / 2 : padL + (i / (dates.length - 1)) * plotW;
+        const getY = v => padT + plotH - (v / maxVal) * plotH;
+
+        let grid = '', paths = '', labels = '';
+        for (let k = 0; k <= 4; k++) {
+          const y = padT + (plotH * k) / 4;
+          grid += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+          grid += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(maxVal * (1 - k / 4))}€</text>`;
+        }
+        [{ k: 'fraisesCA', c: '#dc2626' }, { k: 'aspergesCA', c: '#16a34a' }, { k: 'cerisesCA', c: '#9f1239' }].forEach(s => {
+          const pts = dates.map((dt, i) => `${getX(i).toFixed(1)},${getY(agg.byDate[dt][s.k]).toFixed(1)}`).join(' ');
+          if (dates.length > 1) paths += `<polyline fill="none" stroke="${s.c}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>`;
+          dates.forEach((dt, i) => {
+            paths += `<circle cx="${getX(i).toFixed(1)}" cy="${getY(agg.byDate[dt][s.k]).toFixed(1)}" r="4" fill="${s.c}"><title>${formatDateFR(dt)} : ${formatEuro(agg.byDate[dt][s.k])}</title></circle>`;
+          });
+        });
+        dates.forEach((dt, i) => {
+          const p = dt.split('-');
+          labels += `<text x="${getX(i).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">${p[2]}/${p[1]}</text>`;
+        });
+
+        document.getElementById('chart-daily-trend').innerHTML = `
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#dc2626"></span>CA Fraises</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>CA Asperges</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#9f1239"></span>CA Cerises</span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:${Math.min(w, 400)}px;height:auto;display:block;">${grid}${paths}${labels}</svg>
+        `;
+      }
+
+      /* ========================================================================
+         12. ONGLET 4 : REGLAGES + BOUTON UNIQUE SAUVEGARDER
+         ======================================================================== */
+      function setSettingsDirty(isDirty) {
+        state.settingsDirty = Boolean(isDirty);
+        const badge = document.getElementById('settings-status-badge');
+        const btn = document.getElementById('btn-save-all-settings');
+        if (state.settingsDirty) {
+          badge.textContent = 'Modifications non enregistrées';
+          badge.className = 'dirty-badge is-dirty';
+          btn.classList.add('highlight');
+          btn.textContent = 'Sauvegarder les modifications';
+        } else {
+          badge.textContent = 'À jour';
+          badge.className = 'dirty-badge';
+          btn.classList.remove('highlight');
+        }
+      }
+
+      function buildOtherProductSettingRowHtml(o, idx) {
+        return `
+          <div class="setting-row product-row" data-other-row="${idx}" data-other-id="${escapeHtml(o.id)}">
+            <div class="span-2">
+              <label class="label">Nom produit</label>
+              <input type="text" class="input" data-dom-o="name" value="${escapeHtml(o.name)}" />
+            </div>
+            <div>
+              <label class="label">Famille CA</label>
+              <select class="select" data-dom-o="category">
+                <option value="asperges" ${o.category === 'asperges' ? 'selected' : ''}>Asperges</option>
+                <option value="cerises" ${o.category === 'cerises' ? 'selected' : ''}>Cerises</option>
+                <option value="fraises" ${o.category === 'fraises' ? 'selected' : ''}>Fraises</option>
+                <option value="autre" ${o.category === 'autre' ? 'selected' : ''}>Autre</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">Unité de vente</label>
+              ${buildUnitSelectHtml(o.unit, 'data-dom-o="unit"', 'data-dom-o="customUnit"')}
+            </div>
+            <div>
+              <label class="label">Prix (€)</label>
+              <input type="number" min="0" step="0.01" class="input" data-dom-o="price" value="${o.price}" />
+            </div>
+            <div style="padding-top:20px;">
+              <button type="button" class="btn btn-danger-soft btn-sm" data-del-other="${idx}">Suppr.</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSettings() {
+        const s = state.settings;
+
+        document.getElementById('settings-locations-list').innerHTML = s.locations.map((loc, idx) => `
+          <div class="row" data-loc-row="${idx}" style="margin-bottom:8px;">
+            <input type="text" class="input" data-dom-loc="true" style="flex:1;" value="${escapeHtml(loc)}" />
+            <button type="button" class="btn btn-danger-soft btn-sm" data-del-loc="${idx}">Supprimer</button>
+          </div>
+        `).join('');
+
+        document.getElementById('settings-strawberries-list').innerHTML = s.strawberries.map((st, idx) => `
+          <div class="setting-row" data-straw-row="${idx}" data-straw-id="${escapeHtml(st.id)}">
+            <div class="span-2">
+              <label class="label">Nom variété</label>
+              <input type="text" class="input" data-dom-s="name" value="${escapeHtml(st.name)}" />
+            </div>
+            <div>
+              <label class="label">Unité de vente</label>
+              ${buildUnitSelectHtml(st.unit, 'data-dom-s="unit"', 'data-dom-s="customUnit"')}
+            </div>
+            <div>
+              <label class="label">Prix (€)</label>
+              <input type="number" min="0" step="0.01" class="input" data-dom-s="price" value="${st.price}" />
+            </div>
+            <div style="padding-top:20px;">
+              <button type="button" class="btn btn-danger-soft btn-sm" data-del-straw="${idx}">Suppr.</button>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('settings-others-list').innerHTML = s.others.map((o, idx) => buildOtherProductSettingRowHtml(o, idx)).join('');
+        document.getElementById('settings-wa-phone').value = s.whatsappPhone || '';
+      }
+
+      function saveAllSettingsFromDOM() {
+        // 1. Lieux + champ d'ajout en attente
+        const locations = [];
+        document.querySelectorAll('#settings-locations-list input[data-dom-loc]').forEach(inp => {
+          const val = inp.value.trim();
+          if (val) locations.push(val);
+        });
+        const pendingLoc = document.getElementById('new-location-input');
+        if (pendingLoc && pendingLoc.value.trim()) {
+          locations.push(pendingLoc.value.trim());
+          pendingLoc.value = '';
+        }
+
+        // 2. Variétés de fraises + champ d'ajout en attente
+        const strawberries = [];
+        document.querySelectorAll('#settings-strawberries-list [data-straw-row]').forEach((row, idx) => {
+          const id = row.dataset.strawId || makeId('fraise_' + idx);
+          const name = (row.querySelector('[data-dom-s="name"]').value || '').trim();
+          const unitSel = row.querySelector('[data-dom-s="unit"]').value;
+          const customUnit = (row.querySelector('[data-dom-s="customUnit"]').value || '').trim();
+          const unit = unitSel === '__other__' ? (customUnit || 'plateau') : unitSel;
+          const price = toNumber(row.querySelector('[data-dom-s="price"]').value, 16);
+          if (name) strawberries.push({ id, name, unit, price });
+        });
+        const pendingStraw = document.getElementById('new-strawberry-name');
+        if (pendingStraw && pendingStraw.value.trim()) {
+          strawberries.push({ id: makeId('fraise'), name: pendingStraw.value.trim(), unit: 'plateau', price: 17 });
+          pendingStraw.value = '';
+        }
+
+        // 3. Autres produits + formulaire "+ Ajouter un produit" en attente
+        const others = [];
+        document.querySelectorAll('#settings-others-list [data-other-row]').forEach((row, idx) => {
+          const id = row.dataset.otherId || makeId('other_' + idx);
+          const name = (row.querySelector('[data-dom-o="name"]').value || '').trim();
+          const category = normalizeCategory(row.querySelector('[data-dom-o="category"]').value, name);
+          const unitSel = row.querySelector('[data-dom-o="unit"]').value;
+          const customUnit = (row.querySelector('[data-dom-o="customUnit"]').value || '').trim();
+          const unit = unitSel === '__other__' ? (customUnit || 'unité') : unitSel;
+          const price = toNumber(row.querySelector('[data-dom-o="price"]').value, 6);
+          if (name) others.push({ id, name, category, unit, price });
+        });
+
+        const pendingProdName = document.getElementById('new-product-name');
+        if (pendingProdName && pendingProdName.value.trim()) {
+          const pCat = document.getElementById('new-product-cat').value;
+          const pUnitSel = document.getElementById('new-product-unit').value;
+          const pCustomUnit = document.getElementById('new-product-custom-unit').value.trim();
+          const pUnit = pUnitSel === '__other__' ? (pCustomUnit || 'unité') : pUnitSel;
+          const pPrice = toNumber(document.getElementById('new-product-price').value, 6);
+          others.push({ id: makeId('prod'), name: pendingProdName.value.trim(), category: pCat, unit: pUnit, price: pPrice });
+          pendingProdName.value = '';
+          document.getElementById('new-product-custom-unit').value = '';
+          document.getElementById('new-product-custom-unit').classList.add('hidden');
+        }
+
+        // 4. WhatsApp
+        const whatsappPhone = (document.getElementById('settings-wa-phone').value || '').trim();
+
+        state.settings = sanitizeSettings({ locations, strawberries, others, whatsappPhone }, false);
+        persistAll();
+
+        if (!state.editingSaleId) resetSaisieForm(true);
+        renderSettings();
+
+        const badge = document.getElementById('settings-status-badge');
+        const btn = document.getElementById('btn-save-all-settings');
+        state.settingsDirty = false;
+        badge.textContent = '✓ Enregistré';
+        badge.className = 'dirty-badge is-saved';
+        btn.classList.remove('highlight');
+        btn.textContent = '✓ Enregistré';
+        showToast('Paramètres sauvegardés !');
+
+        setTimeout(() => {
+          if (!state.settingsDirty) {
+            btn.textContent = 'Sauvegarder les modifications';
+            badge.textContent = 'À jour';
+            badge.className = 'dirty-badge';
+          }
+        }, 2200);
+      }
+
+      /* ========================================================================
+         13. WHATSAPP, EXPORTS CSV & SAUVEGARDE / RESTAURATION JSON
+         ======================================================================== */
+      function buildWhatsAppMessage(dateISO) {
+        const daySales = state.sales.filter(s => s.date === dateISO);
+        const dayAgg = aggregateSales(daySales);
+        const seasonAgg = aggregateSales(state.sales);
+
+        const locsText = Object.keys(dayAgg.byLocation).join(', ') || 'Aucune vente saisie';
+        const dayVarLines = Object.keys(dayAgg.byVariety).map(v => {
+          const info = dayAgg.byVariety[v];
+          return `  • ${v} : ${formatQty(info.qty)} ${pluralizeUnit(info.qty, info.unit)}`;
+        });
+        const dayAspLines = Object.keys(dayAgg.aspergesByType).map(a => {
+          const info = dayAgg.aspergesByType[a];
+          return `  • ${a} : ${formatQty(info.qty)} ${pluralizeUnit(info.qty, info.unit)}`;
+        });
+        const seasonVarLines = Object.keys(seasonAgg.byVariety).map(v => {
+          const info = seasonAgg.byVariety[v];
+          return `  • ${v} : ${formatQty(info.qty)} ${pluralizeUnit(info.qty, info.unit)}`;
+        });
+        const seasonAspLines = Object.keys(seasonAgg.aspergesByType).map(a => {
+          const info = seasonAgg.aspergesByType[a];
+          return `  • ${a} : ${formatQty(info.qty)} ${pluralizeUnit(info.qty, info.unit)}`;
+        });
+
+        const lines = [
+          `🍓 *BILAN DES VENTES — ${formatDateFR(dateISO)}*`,
+          `📍 Lieu(x) : ${locsText}`,
+          ``,
+          `*--- BILAN DU JOUR ---*`,
+          `🍓 Fraises :`,
+          ...(dayVarLines.length ? dayVarLines : ['  • Aucune vente']),
+          `  *CA Fraises du jour : ${formatEuro(dayAgg.fraisesCA)}*`,
+          `🌿 Asperges :`,
+          ...(dayAspLines.length ? dayAspLines : ['  • Aucune vente']),
+          `  *CA Asperges du jour : ${formatEuro(dayAgg.aspergesCA)}*`,
+          `🍒 Cerises : ${formatQty(dayAgg.cerisesQty)} unité(s)`,
+          `  *CA Cerises du jour : ${formatEuro(dayAgg.cerisesCA)}*`
+        ];
+
+        if (dayAgg.autreCA > 0) {
+          lines.push(`📦 Autres produits : *CA Autres du jour : ${formatEuro(dayAgg.autreCA)}*`);
+        }
+
+        lines.push(
+          ``,
+          `*--- BILAN SAISON EN COURS ---*`,
+          `🍓 Fraises :`,
+          ...(seasonVarLines.length ? seasonVarLines : ['  • Aucune vente']),
+          `  *CA Fraises saison : ${formatEuro(seasonAgg.fraisesCA)}*`,
+          `🌿 Asperges :`,
+          ...(seasonAspLines.length ? seasonAspLines : ['  • Aucune vente']),
+          `  *CA Asperges saison : ${formatEuro(seasonAgg.aspergesCA)}*`,
+          `🍒 Cerises : ${formatQty(seasonAgg.cerisesQty)} unité(s)`,
+          `  *CA Cerises saison : ${formatEuro(seasonAgg.cerisesCA)}*`
+        );
+
+        if (seasonAgg.autreCA > 0) {
+          lines.push(`📦 Autres produits : *CA Autres saison : ${formatEuro(seasonAgg.autreCA)}*`);
+        }
+
+        return lines.join('\n');
+      }
+
+      function openWhatsAppModal(dateISO) {
+        document.getElementById('wa-textarea').value = buildWhatsAppMessage(dateISO || state.jourDate || getTodayISO());
+        document.getElementById('wa-modal').classList.add('open');
+      }
+
+      function closeWhatsAppModal() {
+        document.getElementById('wa-modal').classList.remove('open');
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(() => showToast('Message copié !')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        showToast(ok ? 'Message copié !' : 'Sélectionnez le texte pour copier.');
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        try {
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return true;
+        } catch (e) {
+          showToast('Téléchargement impossible sur ce navigateur.');
+          return false;
+        }
+      }
+
+      function exportCSV(filename, rows) {
+        const csvContent = '\uFEFF' + rows.map(r =>
+          r.map(cell => `"${String(cell == null ? '' : cell).replace(/"/g, '""')}"`).join(';')
+        ).join('\r\n');
+        if (triggerDownload(filename, csvContent, 'text/csv;charset=utf-8;')) {
+          showToast('Export CSV téléchargé !');
+        }
+      }
+
+      function exportDetailCSV() {
+        const sales = getFilteredSeasonSales();
+        const rows = [['Date', 'Point de vente', 'Famille CA', 'Produit / Variété', 'Quantité', 'Unité', 'Prix unitaire (€)', 'CA Fraises (€)', 'CA Asperges (€)', 'CA Cerises (€)', 'CA Autres (€)']];
+        sales.forEach(s => {
+          s.items.forEach(it => {
+            const sub = (toNumber(it.qty, 0) * toNumber(it.price, 0)).toFixed(2).replace('.', ',');
+            rows.push([
+              formatDateFR(s.date), s.location, getCategoryLabel(it.category), it.name, formatQty(it.qty), it.unit,
+              toNumber(it.price, 0).toFixed(2).replace('.', ','),
+              it.category === 'fraises' ? sub : '',
+              it.category === 'asperges' ? sub : '',
+              it.category === 'cerises' ? sub : '',
+              it.category === 'autre' ? sub : ''
+            ]);
+          });
+        });
+        exportCSV(`fraisepro_detail_${getTodayISO()}.csv`, rows);
+      }
+
+      function exportSummaryCSV() {
+        const agg = aggregateSales(getFilteredSeasonSales());
+        const rows = [['Point de vente', 'Qté Fraises', 'CA Fraises (€)', 'Qté Asperges (Verte+Blanche)', 'CA Asperges (€)', 'Qté Cerises', 'CA Cerises (€)', 'CA Autres (€)']];
+        Object.keys(agg.byLocation).forEach(loc => {
+          const d = agg.byLocation[loc];
+          rows.push([
+            loc, formatQty(d.fraisesQty), d.fraisesCA.toFixed(2).replace('.', ','),
+            formatQty(d.aspergesQty), d.aspergesCA.toFixed(2).replace('.', ','),
+            formatQty(d.cerisesQty), d.cerisesCA.toFixed(2).replace('.', ','),
+            d.autreCA.toFixed(2).replace('.', ',')
+          ]);
+        });
+        exportCSV(`fraisepro_bilan_lieux_${getTodayISO()}.csv`, rows);
+      }
+
+      function exportJsonBackup() {
+        const backup = {
+          app: 'FraisePro',
+          version: 5,
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          sales: state.sales
+        };
+        if (triggerDownload(`fraisepro_sauvegarde_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json;charset=utf-8;')) {
+          showToast('Sauvegarde JSON téléchargée !');
+        }
+      }
+
+      function handleJsonRestore(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || typeof parsed !== 'object' || (!parsed.settings && !Array.isArray(parsed.sales))) {
+              showToast('Fichier JSON invalide.');
+              return;
+            }
+            const nextSettings = sanitizeSettings(parsed.settings || state.settings, false);
+            const nextSales = Array.isArray(parsed.sales) ? parsed.sales.map((r, i) => sanitizeSale(r, i)).filter(Boolean) : [];
+            openConfirmModal(
+              'Restaurer cette sauvegarde ?',
+              `Cette action remplacera vos données actuelles par ${nextSales.length} vente(s) et les réglages du fichier.`,
+              'Restaurer',
+              () => {
+                state.settings = nextSettings;
+                state.sales = nextSales;
+                persistAll();
+                resetSaisieForm(false);
+                renderSettings();
+                showToast('Sauvegarde restaurée !');
+              },
+              false
+            );
+          } catch (e) {
+            showToast('Impossible de lire ce fichier JSON.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function loadDemoData() {
+        const today = getTodayISO();
+        const demos = [
+          {
+            id: makeId('demo'), date: shiftDateISO(today, -2), location: state.settings.locations[0] || 'Bayonne',
+            items: [
+              { id: 'delly', name: 'Delly', category: 'fraises', qty: 18, unit: 'plateau', price: 18 },
+              { id: 'jolie', name: 'Jolie', category: 'fraises', qty: 12, unit: 'plateau', price: 16 },
+              { id: 'asperge_verte', name: 'Asperge verte', category: 'asperges', qty: 10, unit: 'botte', price: 6 },
+              { id: 'asperge_blanche', name: 'Asperge blanche', category: 'asperges', qty: 8, unit: 'botte', price: 6 }
+            ]
+          },
+          {
+            id: makeId('demo'), date: shiftDateISO(today, -1), location: state.settings.locations[2] || 'Saint-Jean-de-Luz',
+            items: [
+              { id: 'delly', name: 'Delly', category: 'fraises', qty: 20, unit: 'plateau', price: 18 },
+              { id: 'manon', name: 'Manon', category: 'fraises', qty: 14, unit: 'plateau', price: 17 },
+              { id: 'asperge_verte', name: 'Asperge verte', category: 'asperges', qty: 12, unit: 'botte', price: 6 },
+              { id: 'cerises', name: 'Cerises', category: 'cerises', qty: 10, unit: 'barquette', price: 8 }
+            ]
+          },
+          {
+            id: makeId('demo'), date: today, location: state.settings.locations[1] || 'Hendaye',
+            items: [
+              { id: 'delly', name: 'Delly', category: 'fraises', qty: 15, unit: 'plateau', price: 18 },
+              { id: 'jolie', name: 'Jolie', category: 'fraises', qty: 10, unit: 'plateau', price: 16 },
+              { id: 'asperge_blanche', name: 'Asperge blanche', category: 'asperges', qty: 9, unit: 'botte', price: 6 },
+              { id: 'cerises', name: 'Cerises', category: 'cerises', qty: 8, unit: 'barquette', price: 8 }
+            ]
+          }
+        ];
+        state.sales = state.sales.concat(demos);
+        persistAll();
+        showToast('Données d\'exemple chargées !');
+        switchTab('saison');
+      }
+
+      /* ========================================================================
+         14. ECOUTEURS D'EVENEMENTS
+         ======================================================================== */
+      function bindEvents() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Modale confirmation (callback sauvegardé AVANT fermeture)
+        document.getElementById('confirm-modal-card').addEventListener('click', e => e.stopPropagation());
+        document.getElementById('confirm-modal').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirm-modal-cancel').addEventListener('click', e => { e.stopPropagation(); closeConfirmModal(); });
+        document.getElementById('confirm-modal-ok').addEventListener('click', e => {
+          e.stopPropagation();
+          const fn = confirmCallback;
+          closeConfirmModal();
+          if (typeof fn === 'function') fn();
+        });
+
+        // Modale WhatsApp
+        document.getElementById('wa-modal-card').addEventListener('click', e => e.stopPropagation());
+        document.getElementById('wa-modal').addEventListener('click', closeWhatsAppModal);
+        document.getElementById('wa-close-btn').addEventListener('click', closeWhatsAppModal);
+        document.getElementById('wa-copy-btn').addEventListener('click', () => copyText(document.getElementById('wa-textarea').value));
+        document.getElementById('wa-open-btn').addEventListener('click', () => {
+          const text = document.getElementById('wa-textarea').value;
+          const phone = formatWhatsAppPhone(state.settings.whatsappPhone);
+          const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+          window.open(url, '_blank', 'noopener');
+        });
+
+        // Saisie
+        document.getElementById('welcome-load-demo-btn').addEventListener('click', loadDemoData);
+        document.getElementById('saisie-date').addEventListener('change', e => {
+          state.saisieDate = e.target.value || getTodayISO();
+          document.getElementById('header-date-badge').textContent = formatDateFR(state.saisieDate);
+        });
+        document.getElementById('btn-date-today').addEventListener('click', () => {
+          state.saisieDate = getTodayISO();
+          document.getElementById('saisie-date').value = state.saisieDate;
+          document.getElementById('header-date-badge').textContent = formatDateFR(state.saisieDate);
+        });
+        document.getElementById('btn-date-yesterday').addEventListener('click', () => {
+          state.saisieDate = shiftDateISO(getTodayISO(), -1);
+          document.getElementById('saisie-date').value = state.saisieDate;
+          document.getElementById('header-date-badge').textContent = formatDateFR(state.saisieDate);
+        });
+        document.getElementById('saisie-wa-shortcut').addEventListener('click', () => openWhatsAppModal(state.saisieDate));
+
+        document.getElementById('saisie-locations-chips').addEventListener('click', e => {
+          const chip = e.target.closest('button[data-loc]');
+          if (!chip) return;
+          state.saisieLocation = chip.dataset.loc;
+          document.querySelectorAll('#saisie-locations-chips .chip').forEach(c => c.classList.toggle('selected', c.dataset.loc === state.saisieLocation));
+        });
+
+        ['saisie-fraises-list', 'saisie-asperges-list', 'saisie-cerises-list', 'saisie-autre-list'].forEach(listId => {
+          const container = document.getElementById(listId);
+          container.addEventListener('click', e => {
+            const btn = e.target.closest('button[data-qty-delta]');
+            if (!btn) return;
+            const card = btn.closest('.item-card');
+            const item = card && state.saisieFormItems[card.dataset.itemId];
+            if (!item) return;
+            item.qty = Math.max(0, toNumber(item.qty, 0) + parseFloat(btn.dataset.qtyDelta));
+            card.querySelector('input[data-field="qty"]').value = item.qty;
+            card.querySelector('[data-role="subtotal"]').textContent = formatEuro(item.qty * toNumber(item.price, 0));
+            updateSaisieLiveTotals();
+          });
+          container.addEventListener('input', e => {
+            const card = e.target.closest('.item-card');
+            const item = card && state.saisieFormItems[card.dataset.itemId];
+            if (!item) return;
+            const f = e.target.dataset.field;
+            if (f === 'qty') item.qty = toNumber(e.target.value, 0);
+            if (f === 'price') item.price = toNumber(e.target.value, 0);
+            if (f === 'customUnit') item.customUnit = e.target.value;
+            card.querySelector('[data-role="subtotal"]').textContent = formatEuro(toNumber(item.qty, 0) * toNumber(item.price, 0));
+            updateSaisieLiveTotals();
+          });
+          container.addEventListener('change', e => {
+            const card = e.target.closest('.item-card');
+            if (!card || e.target.dataset.field !== 'unit') return;
+            const item = state.saisieFormItems[card.dataset.itemId];
+            if (!item) return;
+            item.unit = e.target.value;
+            const customInp = card.querySelector('input[data-field="customUnit"]');
+            if (customInp) {
+              customInp.classList.toggle('hidden', item.unit !== '__other__');
+        document.getElementById('saisie-note').addEventListener('input', e => {
+          state.saisieNote = e.target.value;
+        });
+        document.getElementById('btn-save-sale').addEventListener('click', saveCurrentSale);
+        const cancelEdit = () => { resetSaisieForm(true); renderSaisie(); showToast('Modification annulée.'); };
+        document.getElementById('btn-cancel-edit').addEventListener('click', cancelEdit);
+        document.getElementById('cancel-edit-top-btn').addEventListener('click', cancelEdit);
+
+        // Jour
+        document.getElementById('jour-date').addEventListener('change', e => { state.jourDate = e.target.value || getTodayISO(); renderJour(); });
+        document.getElementById('jour-prev-btn').addEventListener('click', () => { state.jourDate = shiftDateISO(state.jourDate, -1); renderJour(); });
+        document.getElementById('jour-yesterday-btn').addEventListener('click', () => { state.jourDate = shiftDateISO(getTodayISO(), -1); renderJour(); });
+        document.getElementById('jour-today-btn').addEventListener('click', () => { state.jourDate = getTodayISO(); renderJour(); });
+        document.getElementById('jour-next-btn').addEventListener('click', () => { state.jourDate = shiftDateISO(state.jourDate, 1); renderJour(); });
+        document.getElementById('jour-wa-btn').addEventListener('click', () => openWhatsAppModal(state.jourDate));
+
+        document.getElementById('jour-sales-list').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const targetId = String(btn.dataset.id);
+          if (btn.dataset.action === 'edit') {
+            const sale = state.sales.find(s => String(s.id) === targetId);
+            if (sale) loadSaleIntoSaisie(sale);
+          } else if (btn.dataset.action === 'delete') {
+            openConfirmModal(
+              'Supprimer cette vente ?',
+              'Cette action supprimera définitivement cette saisie de votre historique.',
+              'Supprimer',
+              () => {
+                state.sales = state.sales.filter(s => String(s.id) !== targetId);
+                persistAll();
+                renderJour();
+                showToast('Vente supprimée.');
+              },
+              true
+            );
+          }
+        });
+
+        // Saison
+        document.getElementById('saison-location-filter').addEventListener('change', e => { state.saisonLocationFilter = e.target.value; renderSaison(); });
+        document.getElementById('saison-date-from').addEventListener('change', e => { state.saisonDateFrom = e.target.value || ''; renderSaison(); });
+        document.getElementById('saison-date-to').addEventListener('change', e => { state.saisonDateTo = e.target.value || ''; renderSaison(); });
+        document.getElementById('saison-wa-btn').addEventListener('click', () => openWhatsAppModal(state.jourDate || getTodayISO()));
+        document.getElementById('btn-export-detail-csv').addEventListener('click', exportDetailCSV);
+        document.getElementById('btn-export-summary-csv').addEventListener('click', exportSummaryCSV);
+
+        // Réglages : bouton unique Sauvegarder
+        document.getElementById('btn-save-all-settings').addEventListener('click', saveAllSettingsFromDOM);
+
+        const regPanel = document.getElementById('tab-reglages');
+        regPanel.addEventListener('input', () => setSettingsDirty(true));
+        regPanel.addEventListener('change', e => {
+          setSettingsDirty(true);
+          if (e.target.matches('select[data-dom-s="unit"], select[data-dom-o="unit"]')) {
+            const customInp = e.target.parentElement && e.target.parentElement.querySelector('.custom-unit-input');
+            if (customInp) {
+              customInp.classList.toggle('hidden', e.target.value !== '__other__');
+              if (e.target.value === '__other__') customInp.focus();
+            }
+          }
+        });
+
+        document.getElementById('new-product-unit').addEventListener('change', e => {
+          const inp = document.getElementById('new-product-custom-unit');
+          inp.classList.toggle('hidden', e.target.value !== '__other__');
+          if (e.target.value === '__other__') inp.focus();
+        });
+
+        // Ajout / suppression Lieu
+        document.getElementById('btn-add-location').addEventListener('click', () => {
+          const inp = document.getElementById('new-location-input');
+          const val = inp.value.trim();
+          if (!val) return;
+          const list = document.getElementById('settings-locations-list');
+          const idx = list.children.length;
+          list.insertAdjacentHTML('beforeend', `
+            <div class="row" data-loc-row="${idx}" style="margin-bottom:8px;">
+              <input type="text" class="input" data-dom-loc="true" style="flex:1;" value="${escapeHtml(val)}" />
+              <button type="button" class="btn btn-danger-soft btn-sm" data-del-loc="${idx}">Supprimer</button>
+            </div>
+          `);
+          inp.value = '';
+          setSettingsDirty(true);
+        });
+
+        document.getElementById('settings-locations-list').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-del-loc]');
+          if (!btn) return;
+          const list = document.getElementById('settings-locations-list');
+          if (list.children.length <= 1) { showToast('Gardez au moins un point de vente.'); return; }
+          btn.closest('[data-loc-row]').remove();
+          setSettingsDirty(true);
+        });
+
+        // Ajout / suppression Variété de fraise
+        document.getElementById('btn-add-strawberry').addEventListener('click', () => {
+          const inp = document.getElementById('new-strawberry-name');
+          const name = inp.value.trim();
+          if (!name) { showToast('Indiquez le nom de la variété.'); return; }
+          const list = document.getElementById('settings-strawberries-list');
+          const idx = list.children.length;
+          list.insertAdjacentHTML('beforeend', `
+            <div class="setting-row" data-straw-row="${idx}" data-straw-id="${escapeHtml(makeId('fraise'))}">
+              <div class="span-2">
+                <label class="label">Nom variété</label>
+                <input type="text" class="input" data-dom-s="name" value="${escapeHtml(name)}" />
+              </div>
+              <div>
+                <label class="label">Unité de vente</label>
+                ${buildUnitSelectHtml('plateau', 'data-dom-s="unit"', 'data-dom-s="customUnit"')}
+              </div>
+              <div>
+                <label class="label">Prix (€)</label>
+                <input type="number" min="0" step="0.01" class="input" data-dom-s="price" value="17" />
+              </div>
+              <div style="padding-top:20px;">
+                <button type="button" class="btn btn-danger-soft btn-sm" data-del-straw="${idx}">Suppr.</button>
+              </div>
+            </div>
+          `);
+          inp.value = '';
+          setSettingsDirty(true);
+        });
+
+        document.getElementById('settings-strawberries-list').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-del-straw]');
+          if (!btn) return;
+          const list = document.getElementById('settings-strawberries-list');
+          if (list.children.length <= 1) { showToast('Gardez au moins une variété de fraise.'); return; }
+          btn.closest('[data-straw-row]').remove();
+          setSettingsDirty(true);
+        });
+
+        // Ajout / suppression Autre produit
+        document.getElementById('btn-add-product').addEventListener('click', () => {
+          const nameInp = document.getElementById('new-product-name');
+          const name = nameInp.value.trim();
+          if (!name) { showToast('Indiquez le nom du produit.'); return; }
+          const category = document.getElementById('new-product-cat').value;
+          const uSel = document.getElementById('new-product-unit').value;
+          const uCustom = document.getElementById('new-product-custom-unit').value.trim();
+          const unit = uSel === '__other__' ? (uCustom || 'unité') : uSel;
+          const price = toNumber(document.getElementById('new-product-price').value, 6);
+
+          const list = document.getElementById('settings-others-list');
+          const idx = list.children.length;
+          list.insertAdjacentHTML('beforeend', buildOtherProductSettingRowHtml({ id: makeId('prod'), name, category, unit, price }, idx));
+          nameInp.value = '';
+          document.getElementById('new-product-custom-unit').value = '';
+          document.getElementById('new-product-custom-unit').classList.add('hidden');
+          setSettingsDirty(true);
+          showToast('Produit ajouté (pensez à sauvegarder).');
+        });
+
+        document.getElementById('settings-others-list').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-del-other]');
+          if (!btn) return;
+          btn.closest('[data-other-row]').remove();
+          setSettingsDirty(true);
+        });
+
+        // Sauvegarde / Restauration JSON & Outils
+        document.getElementById('btn-export-json').addEventListener('click', exportJsonBackup);
+        document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('import-json-input').click());
+        document.getElementById('import-json-input').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          handleJsonRestore(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-load-demo').addEventListener('click', loadDemoData);
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          openConfirmModal(
+            'Tout réinitialiser ?',
+            'Toutes vos ventes et vos réglages personnalisés seront effacés. Continuer ?',
+            'Continuer',
+            () => {
+              openConfirmModal(
+                'Dernière confirmation',
+                'Cette suppression est définitive. Confirmez-vous la réinitialisation complète ?',
+                'Oui, tout effacer',
+                () => {
+                  safeRemoveItem(STORAGE_KEY);
+                  safeRemoveItem(LEGACY_KEYS.SETTINGS);
+                  safeRemoveItem(LEGACY_KEYS.SALES);
+                  state.settings = getDefaultSettings();
+                  state.sales = [];
+                  persistAll();
+                  resetSaisieForm(false);
+                  renderSettings();
+                  showToast('Application réinitialisée.');
+                },
+                true
+              );
+            },
+            true
+          );
+        });
+
+        document.getElementById('fatal-reset-btn').addEventListener('click', () => {
+          safeRemoveItem(STORAGE_KEY);
+          window.location.reload();
+        });
+      }
+
+      /* ========================================================================
+         15. DEMARRAGE SECURISE
+         ======================================================================== */
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          loadAllDataWithMigration();
+          resetSaisieForm(false);
+          bindEvents();
+          switchTab('saisie');
+        } catch (err) {
+          document.getElementById('app-main').classList.add('hidden');
+          document.getElementById('fatal-error-box').classList.remove('hidden');
+          document.getElementById('fatal-error-detail').textContent = err && err.message ? err.message : String(err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
